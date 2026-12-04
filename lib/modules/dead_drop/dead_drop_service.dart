@@ -18,6 +18,22 @@ class DeadDropService {
   Future<FoodListing> fetchListing(int id) async {
     final data = await _api.get('/api/dead-drop/listings/$id/');
 
+    return _listingFromResponse(data);
+  }
+
+  Future<FoodListing> reserveListing(int id) async {
+    final data = await _api.post('/api/dead-drop/listings/$id/reserve/');
+
+    return _listingFromResponse(data);
+  }
+
+  Future<FoodListing> cancelReservation(int id) async {
+    final data = await _api.post('/api/dead-drop/listings/$id/cancel/');
+
+    return _listingFromResponse(data);
+  }
+
+  FoodListing _listingFromResponse(dynamic data) {
     if (data is! Map<String, dynamic>) {
       throw const FormatException('Expected a food listing object.');
     }
