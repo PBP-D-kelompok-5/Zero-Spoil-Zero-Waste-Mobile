@@ -62,4 +62,50 @@ void main() {
       expect(listing.foodName, 'Kangkung');
     },
   );
+
+  test('reserveListing posts to the listing reserve endpoint', () async {
+    final api = ApiClient(
+      baseUrl: 'https://example.test',
+      httpClient: MockClient((request) async {
+        expect(request.method, 'POST');
+        expect(request.url.path, '/api/dead-drop/listings/1/reserve/');
+        return http.Response(
+          jsonEncode({
+            ..._listingJson,
+            'status': 'reserved',
+            'reserved_by': 'reserver',
+          }),
+          200,
+        );
+      }),
+    );
+
+    final listing = await DeadDropService(api).reserveListing(1);
+
+    expect(listing.status, 'reserved');
+    expect(listing.reservedBy, 'reserver');
+  });
+
+  test('cancelReservation posts to the listing cancel endpoint', () async {
+    final api = ApiClient(
+      baseUrl: 'https://example.test',
+      httpClient: MockClient((request) async {
+        expect(request.method, 'POST');
+        expect(request.url.path, '/api/dead-drop/listings/1/cancel/');
+        return http.Response(
+          jsonEncode({
+            ..._listingJson,
+            'status': 'available',
+            'reserved_by': null,
+          }),
+          200,
+        );
+      }),
+    );
+
+    final listing = await DeadDropService(api).cancelReservation(1);
+
+    expect(listing.status, 'available');
+    expect(listing.reservedBy, isNull);
+  });
 }
