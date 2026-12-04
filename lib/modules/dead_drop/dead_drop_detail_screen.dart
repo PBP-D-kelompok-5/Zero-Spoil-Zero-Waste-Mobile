@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/api_client.dart';
+import '../../screens/login_screen.dart';
 import 'dead_drop_service.dart';
 import 'models/food_listing.dart';
 
@@ -16,6 +17,8 @@ class DeadDropDetailScreen extends StatefulWidget {
 
 class _DeadDropDetailScreenState extends State<DeadDropDetailScreen> {
   late Future<FoodListing> _listing;
+  bool _actionLoading = false;
+  String? _actionError;
 
   @override
   void initState() {
@@ -34,8 +37,47 @@ class _DeadDropDetailScreenState extends State<DeadDropDetailScreen> {
     });
   }
 
+  Future<void> _changeReservation({required bool cancel}) async {
+    setState(() {
+      _actionLoading = true;
+      _actionError = null;
+    });
+
+    try {
+      final service = DeadDropService(context.read<ApiClient>());
+      final updatedListing = cancel
+          ? await service.cancelReservation(widget.listingId)
+          : await service.reserveListing(widget.listingId);
+      if (!mounted) return;
+      setState(() {
+        _listing = Future.value(updatedListing);
+      });
+    } on ApiException catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _actionError = error.message;
+      });
+    } finally {
+      if (mounted) {
+        setState(() {
+          _actionLoading = false;
+        });
+      }
+    }
+  }
+
+  void _openLogin() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => const LoginScreen(popOnSuccess: true),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final api = context.watch<ApiClient>();
+
     return Scaffold(
       appBar: AppBar(title: const Text('Detail makanan')),
       body: FutureBuilder<FoodListing>(
@@ -85,6 +127,36 @@ class _DeadDropDetailScreenState extends State<DeadDropDetailScreen> {
               const SizedBox(height: 16),
               Text('Status: ${listing.statusLabel}'),
               Text('Dibagikan oleh: ${listing.owner}'),
+              const SizedBox(height: 20),
+              if (_actionError != null) ...[
+                Text(
+                  _actionError!,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+                const SizedBox(height: 8),
+              ],
+              if (_actionLoading)
+                const Center(child: CircularProgressIndicator())
+              else if (!api.isLoggedIn && listing.status == 'available')
+                FilledButton(
+                  onPressed: _openLogin,
+                  child: const Text('Masuk untuk reservasi'),
+                )
+              else if (api.isLoggedIn &&
+                  listing.status == 'available' &&
+                  listing.owner != api.user!.username)
+                FilledButton(
+                  onPressed: () => _changeReservation(cancel: false),
+                  child: const Text('Reservasi makanan'),
+                )
+              else if (api.isLoggedIn &&
+                  listing.status == 'reserved' &&
+                  (listing.owner == api.user!.username ||
+                      listing.reservedBy == api.user!.username))
+                OutlinedButton(
+                  onPressed: () => _changeReservation(cancel: true),
+                  child: const Text('Batalkan reservasi'),
+                ),
             ],
           );
         },

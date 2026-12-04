@@ -118,14 +118,15 @@ class _DeadDropScreenState extends State<DeadDropScreen> {
                         title: Text(listing.foodName),
                         subtitle: Text(listing.pickupLocation),
                         trailing: Text(listing.statusLabel),
-                        onTap: () {
-                          Navigator.of(context).push(
+                        onTap: () async {
+                          await Navigator.of(context).push(
                             MaterialPageRoute<void>(
-                              builder: (_) => DeadDropDetailScreen(
-                                listingId: listing.id,
-                              ),
+                              builder: (_) =>
+                                  DeadDropDetailScreen(listingId: listing.id),
                             ),
                           );
+                          if (!context.mounted) return;
+                          _reload();
                         },
                       ),
                     );
