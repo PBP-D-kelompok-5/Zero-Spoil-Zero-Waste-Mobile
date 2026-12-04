@@ -92,7 +92,7 @@ Base URL: `https://michael-evan51-pantry-necromancer.pws.cs.ui.ac.id`
 | Auth | `POST /api/auth/logout/` | Logout |
 | Auth | `GET /api/auth/me/` | Status login saat ini |
 | Auth | `GET /api/auth/csrf/` | Token CSRF untuk request tulis |
-| Death Clock | `GET /api/death-clock/items/`, `GET /api/death-clock/items/{id}/` | Daftar dan detail bahan milik pengguna |
+| Death Clock | `GET/POST /api/death-clock/items/`, `GET/PUT/PATCH/DELETE /api/death-clock/items/{id}/`, `POST .../items/{id}/resurrect/`, `.../revive/`, `.../quantity/`, `GET /api/death-clock/summary/`, `POST /api/death-clock/demo-data/` | Inventaris bahan pribadi: daftar, detail, tambah, ubah, hapus, tandai sudah diolah, ubah jumlah, ringkasan status, data contoh |
 | Recipe Alchemist | `GET /api/recipes/?scope=mine\|community`, `GET /api/recipes/{id}/` | Daftar dan detail resep |
 | Dead Drop | `GET /api/dead-drop/listings/?status=`, `GET /api/dead-drop/listings/{id}/` | Daftar dan detail listing |
 | Graveyard | `GET /api/graveyard/items/`, `GET /api/graveyard/items/{id}/` | Riwayat dan detail catatan limbah |
