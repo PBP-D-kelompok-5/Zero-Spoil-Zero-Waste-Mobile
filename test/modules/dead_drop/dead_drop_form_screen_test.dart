@@ -288,4 +288,105 @@ void main() {
     expect(updated?.foodName, 'Nasi Uduk Spesial');
     expect(find.text('Nasi Uduk Spesial berhasil diperbarui.'), findsOneWidget);
   });
+
+  testWidgets('geocoding validates empty input and fills coordinates on success', (
+    tester,
+  ) async {
+    var geocodeCalls = 0;
+    final api = ApiClient(
+      baseUrl: 'https://example.test',
+      httpClient: MockClient((request) async {
+        if (request.url.path == '/api/dead-drop/geocode/' &&
+            request.method == 'GET') {
+          geocodeCalls++;
+          expect(request.url.queryParameters['q'], 'Asrama UI');
+          return http.Response(
+            jsonEncode({
+              'latitude': -6.34835,
+              'longitude': 106.829771,
+              'display_name': 'Asrama UI, Depok',
+            }),
+            200,
+          );
+        }
+        return http.Response('{}', 404);
+      }),
+    );
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider<ApiClient>.value(
+        value: api,
+        child: const MaterialApp(home: DeadDropFormScreen()),
+      ),
+    );
+
+    await tester.ensureVisible(find.byKey(const Key('dd-form-geocode')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('dd-form-geocode')));
+    await tester.pumpAndSettle();
+
+    expect(geocodeCalls, 0);
+    expect(
+      find.text('Masukkan nama atau alamat lokasi dulu.'),
+      findsOneWidget,
+    );
+
+    await tester.enterText(
+      find.byKey(const Key('dd-form-pickup-location')),
+      'Asrama UI',
+    );
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('dd-form-geocode')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('dd-form-geocode')));
+    await tester.pumpAndSettle();
+
+    expect(geocodeCalls, 1);
+    expect(
+      find.text('Koordinat ditemukan: Asrama UI, Depok'),
+      findsOneWidget,
+    );
+    final latField = tester.widget<TextFormField>(
+      find.byKey(const Key('dd-form-latitude')),
+    );
+    final lonField = tester.widget<TextFormField>(
+      find.byKey(const Key('dd-form-longitude')),
+    );
+    expect(latField.controller?.text, '-6.34835');
+    expect(lonField.controller?.text, '106.829771');
+  });
+
+  testWidgets('shows server error message when geocoding fails', (tester) async {
+    final api = ApiClient(
+      baseUrl: 'https://example.test',
+      httpClient: MockClient((request) async {
+        if (request.url.path == '/api/dead-drop/geocode/') {
+          return http.Response(
+            jsonEncode({'detail': 'Lokasi tidak ditemukan.'}),
+            404,
+          );
+        }
+        return http.Response('{}', 404);
+      }),
+    );
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider<ApiClient>.value(
+        value: api,
+        child: const MaterialApp(home: DeadDropFormScreen()),
+      ),
+    );
+
+    await tester.enterText(
+      find.byKey(const Key('dd-form-pickup-location')),
+      'Tempat Tidak Ada',
+    );
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('dd-form-geocode')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('dd-form-geocode')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Lokasi tidak ditemukan.'), findsOneWidget);
+  });
 }

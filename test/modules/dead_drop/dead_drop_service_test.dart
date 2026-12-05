@@ -217,4 +217,29 @@ void main() {
 
     expect(deleted, isTrue);
   });
+
+  test('geocodeLocation requests geocode endpoint and parses result', () async {
+    final api = ApiClient(
+      baseUrl: 'https://example.test',
+      httpClient: MockClient((request) async {
+        expect(request.method, 'GET');
+        expect(request.url.path, '/api/dead-drop/geocode/');
+        expect(request.url.queryParameters['q'], 'Asrama UI');
+        return http.Response(
+          jsonEncode({
+            'latitude': -6.34835,
+            'longitude': 106.829771,
+            'display_name': 'Asrama UI, Depok',
+          }),
+          200,
+        );
+      }),
+    );
+
+    final result = await DeadDropService(api).geocodeLocation('  Asrama UI ');
+
+    expect(result.latitude, -6.34835);
+    expect(result.longitude, 106.829771);
+    expect(result.displayName, 'Asrama UI, Depok');
+  });
 }
