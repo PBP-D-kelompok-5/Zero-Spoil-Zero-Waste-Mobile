@@ -169,4 +169,52 @@ void main() {
     expect(created.id, 2);
     expect(created.foodName, 'Nasi Uduk');
   });
+
+  test('updateListing puts the draft payload to detail endpoint', () async {
+    late Map<String, dynamic> sentBody;
+    final api = ApiClient(
+      baseUrl: 'https://example.test',
+      httpClient: MockClient((request) async {
+        expect(request.method, 'PUT');
+        expect(request.url.path, '/api/dead-drop/listings/1/');
+        sentBody = jsonDecode(request.body) as Map<String, dynamic>;
+        return http.Response(
+          jsonEncode({..._listingJson, 'food_name': 'Bayam Organik'}),
+          200,
+        );
+      }),
+    );
+
+    final draft = FoodListingDraft(
+      foodName: 'Bayam Organik',
+      description: 'Masih segar',
+      pickupLocation: 'Asrama UI',
+      pickupTime: DateTime.utc(2026, 12, 10, 12, 0),
+      pickupNotes: 'Depan gerbang',
+      latitude: -6.34835,
+      longitude: 106.829771,
+    );
+
+    final updated = await DeadDropService(api).updateListing(1, draft);
+
+    expect(sentBody['food_name'], 'Bayam Organik');
+    expect(updated.foodName, 'Bayam Organik');
+  });
+
+  test('deleteListing sends DELETE to the listing detail endpoint', () async {
+    var deleted = false;
+    final api = ApiClient(
+      baseUrl: 'https://example.test',
+      httpClient: MockClient((request) async {
+        expect(request.method, 'DELETE');
+        expect(request.url.path, '/api/dead-drop/listings/1/');
+        deleted = true;
+        return http.Response('', 204);
+      }),
+    );
+
+    await DeadDropService(api).deleteListing(1);
+
+    expect(deleted, isTrue);
+  });
 }

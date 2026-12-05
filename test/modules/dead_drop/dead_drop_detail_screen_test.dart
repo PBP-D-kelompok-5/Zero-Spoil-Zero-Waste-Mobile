@@ -180,6 +180,8 @@ void main() {
 
     expect(find.text('Direservasi oleh: reserver'), findsOneWidget);
     expect(find.text('Tandai diklaim'), findsOneWidget);
+    expect(find.byKey(const Key('dd-detail-edit')), findsOneWidget);
+    expect(find.byKey(const Key('dd-detail-delete')), findsNothing);
     expect(find.text('Batalkan reservasi'), findsOneWidget);
 
     await tester.tap(find.text('Tandai diklaim'));
@@ -188,6 +190,8 @@ void main() {
     expect(find.text('Status: Claimed'), findsOneWidget);
     expect(find.textContaining('Selesai pada:'), findsOneWidget);
     expect(find.text('Tandai diklaim'), findsNothing);
+    expect(find.byKey(const Key('dd-detail-edit')), findsNothing);
+    expect(find.byKey(const Key('dd-detail-delete')), findsNothing);
     expect(find.text('Batalkan reservasi'), findsNothing);
     expect(
       find.text('Kangkung berhasil ditandai sebagai sudah diklaim.'),
@@ -242,5 +246,131 @@ void main() {
 
     expect(detailRequests, 2);
     expect(find.text('Reservasi makanan'), findsOneWidget);
+  });
+
+  testWidgets('owner can edit an available listing from detail screen', (
+    tester,
+  ) async {
+    final futurePickup = DateTime.now()
+        .add(const Duration(days: 2))
+        .toUtc()
+        .toIso8601String();
+    var listing = {..._listing(), 'pickup_time': futurePickup};
+    final api = ApiClient(
+      baseUrl: 'https://example.test',
+      httpClient: MockClient((request) async {
+        if (request.url.path == '/api/auth/login/') {
+          return http.Response(
+            jsonEncode({
+              'user': {'id': 1, 'username': 'poster'},
+              'csrf_token': 'test-csrf-token',
+            }),
+            200,
+          );
+        }
+        if (request.url.path == '/api/dead-drop/listings/1/' &&
+            request.method == 'GET') {
+          return http.Response(jsonEncode(listing), 200);
+        }
+        if (request.url.path == '/api/dead-drop/listings/1/' &&
+            request.method == 'PUT') {
+          listing = {...listing, 'food_name': 'Kangkung Segar'};
+          return http.Response(jsonEncode(listing), 200);
+        }
+        return http.Response('{}', 404);
+      }),
+    );
+    await api.login('poster', 'password');
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider<ApiClient>.value(
+        value: api,
+        child: const MaterialApp(home: DeadDropDetailScreen(listingId: 1)),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('dd-detail-edit')));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byKey(const Key('dd-form-food-name')),
+      'Kangkung Segar',
+    );
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('dd-form-submit')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('dd-form-submit')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Detail makanan'), findsOneWidget);
+    expect(find.text('Kangkung Segar'), findsOneWidget);
+  });
+
+  testWidgets('owner can delete an available listing after confirmation', (
+    tester,
+  ) async {
+    var deleted = false;
+    final api = ApiClient(
+      baseUrl: 'https://example.test',
+      httpClient: MockClient((request) async {
+        if (request.url.path == '/api/auth/login/') {
+          return http.Response(
+            jsonEncode({
+              'user': {'id': 1, 'username': 'poster'},
+              'csrf_token': 'test-csrf-token',
+            }),
+            200,
+          );
+        }
+        if (request.url.path == '/api/dead-drop/listings/1/' &&
+            request.method == 'GET') {
+          return http.Response(jsonEncode(_listing()), 200);
+        }
+        if (request.url.path == '/api/dead-drop/listings/1/' &&
+            request.method == 'DELETE') {
+          deleted = true;
+          return http.Response('', 204);
+        }
+        return http.Response('{}', 404);
+      }),
+    );
+    await api.login('poster', 'password');
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider<ApiClient>.value(
+        value: api,
+        child: MaterialApp(
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: ElevatedButton(
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const DeadDropDetailScreen(listingId: 1),
+                    ),
+                  );
+                },
+                child: const Text('Buka detail'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Buka detail'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('dd-detail-delete')));
+    await tester.pumpAndSettle();
+    expect(find.text('Yakin ingin menghapus listing ini?'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('dd-confirm-delete')));
+    await tester.pumpAndSettle();
+
+    expect(deleted, isTrue);
+    expect(find.text('Buka detail'), findsOneWidget);
+    expect(find.text('Kangkung berhasil dihapus.'), findsOneWidget);
   });
 }

@@ -202,4 +202,90 @@ void main() {
     );
     expect(find.text('Periksa lagi isian yang ditandai.'), findsOneWidget);
   });
+
+  testWidgets('pre-fills form in edit mode and submits PUT request', (
+    tester,
+  ) async {
+    final futurePickup = DateTime.now()
+        .add(const Duration(days: 2))
+        .toUtc()
+        .toIso8601String();
+    final existing = FoodListing.fromJson({
+      ..._createdListingJson(),
+      'pickup_time': futurePickup,
+    });
+    late Map<String, dynamic> sentBody;
+    final api = ApiClient(
+      baseUrl: 'https://example.test',
+      httpClient: MockClient((request) async {
+        if (request.url.path == '/api/auth/login/') {
+          return http.Response(
+            jsonEncode({
+              'user': {'id': 1, 'username': 'poster'},
+              'csrf_token': 'test-csrf-token',
+            }),
+            200,
+          );
+        }
+        if (request.url.path == '/api/dead-drop/listings/42/' &&
+            request.method == 'PUT') {
+          sentBody = jsonDecode(request.body) as Map<String, dynamic>;
+          return http.Response(
+            jsonEncode({
+              ..._createdListingJson(),
+              'food_name': 'Nasi Uduk Spesial',
+              'pickup_time': futurePickup,
+            }),
+            200,
+          );
+        }
+        return http.Response('{}', 404);
+      }),
+    );
+    await api.login('poster', 'password');
+
+    FoodListing? updated;
+    await tester.pumpWidget(
+      ChangeNotifierProvider<ApiClient>.value(
+        value: api,
+        child: MaterialApp(
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: ElevatedButton(
+                onPressed: () async {
+                  updated = await Navigator.of(context).push<FoodListing>(
+                    MaterialPageRoute<FoodListing>(
+                      builder: (_) => DeadDropFormScreen(listing: existing),
+                    ),
+                  );
+                },
+                child: const Text('Buka edit'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Buka edit'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Edit listing'), findsOneWidget);
+    expect(find.text('Simpan perubahan'), findsOneWidget);
+    expect(find.text('Nasi Uduk'), findsOneWidget);
+
+    await tester.enterText(
+      find.byKey(const Key('dd-form-food-name')),
+      'Nasi Uduk Spesial',
+    );
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('dd-form-submit')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('dd-form-submit')));
+    await tester.pumpAndSettle();
+
+    expect(sentBody['food_name'], 'Nasi Uduk Spesial');
+    expect(updated?.foodName, 'Nasi Uduk Spesial');
+    expect(find.text('Nasi Uduk Spesial berhasil diperbarui.'), findsOneWidget);
+  });
 }
