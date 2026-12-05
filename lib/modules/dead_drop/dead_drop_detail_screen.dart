@@ -16,6 +16,21 @@ class DeadDropDetailScreen extends StatefulWidget {
 }
 
 class _DeadDropDetailScreenState extends State<DeadDropDetailScreen> {
+  static const _months = <String>[
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'Mei',
+    'Jun',
+    'Jul',
+    'Agu',
+    'Sep',
+    'Okt',
+    'Nov',
+    'Des',
+  ];
+
   late Future<FoodListing> _listing;
   bool _actionLoading = false;
   String? _actionError;
@@ -33,11 +48,24 @@ class _DeadDropDetailScreenState extends State<DeadDropDetailScreen> {
 
   void _reload() {
     setState(() {
+      _actionError = null;
       _listing = _loadListing();
     });
   }
 
-  Future<void> _changeReservation({required bool cancel}) async {
+  String _formatDateTime(DateTime dateTime) {
+    final local = dateTime.toLocal();
+    final day = local.day.toString().padLeft(2, '0');
+    final month = _months[local.month - 1];
+    final hour = local.hour.toString().padLeft(2, '0');
+    final minute = local.minute.toString().padLeft(2, '0');
+    return '$day $month ${local.year}, $hour:$minute';
+  }
+
+  Future<void> _runListingAction(
+    Future<FoodListing> Function(DeadDropService service) action, {
+    required String Function(FoodListing listing) successMessage,
+  }) async {
     setState(() {
       _actionLoading = true;
       _actionError = null;
@@ -45,13 +73,14 @@ class _DeadDropDetailScreenState extends State<DeadDropDetailScreen> {
 
     try {
       final service = DeadDropService(context.read<ApiClient>());
-      final updatedListing = cancel
-          ? await service.cancelReservation(widget.listingId)
-          : await service.reserveListing(widget.listingId);
+      final updatedListing = await action(service);
       if (!mounted) return;
       setState(() {
         _listing = Future.value(updatedListing);
       });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(successMessage(updatedListing))),
+      );
     } on ApiException catch (error) {
       if (!mounted) return;
       setState(() {
@@ -66,12 +95,18 @@ class _DeadDropDetailScreenState extends State<DeadDropDetailScreen> {
     }
   }
 
-  void _openLogin() {
-    Navigator.of(context).push(
+  Future<void> _openLogin() async {
+    final api = context.read<ApiClient>();
+    final wasLoggedIn = api.isLoggedIn;
+    await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => const LoginScreen(popOnSuccess: true),
       ),
     );
+    if (!mounted) return;
+    if (!wasLoggedIn && api.isLoggedIn) {
+      _reload();
+    }
   }
 
   @override
@@ -104,6 +139,9 @@ class _DeadDropDetailScreenState extends State<DeadDropDetailScreen> {
           }
 
           final listing = snapshot.data!;
+          final username = api.user?.username;
+          final isOwner = username != null && listing.owner == username;
+          final isReserver = username != null && listing.reservedBy == username;
 
           return ListView(
             padding: const EdgeInsets.all(16),
@@ -113,20 +151,24 @@ class _DeadDropDetailScreenState extends State<DeadDropDetailScreen> {
                 style: Theme.of(context).textTheme.headlineSmall,
               ),
               const SizedBox(height: 16),
-              Text('Kondisi dan deskripsi'),
+              const Text('Kondisi dan deskripsi'),
               Text(listing.description),
               const SizedBox(height: 16),
-              Text('Lokasi penjemputan'),
+              const Text('Lokasi penjemputan'),
               Text(listing.pickupLocation),
               const SizedBox(height: 16),
-              Text('Jadwal penjemputan'),
-              Text(listing.pickupTime.toLocal().toString()),
+              const Text('Jadwal penjemputan'),
+              Text(_formatDateTime(listing.pickupTime)),
               const SizedBox(height: 16),
-              Text('Catatan titik temu'),
+              const Text('Catatan titik temu'),
               Text(listing.pickupNotes),
               const SizedBox(height: 16),
               Text('Status: ${listing.statusLabel}'),
               Text('Dibagikan oleh: ${listing.owner}'),
+              if (listing.reservedBy != null)
+                Text('Direservasi oleh: ${listing.reservedBy}'),
+              if (listing.claimedAt != null)
+                Text('Selesai pada: ${_formatDateTime(listing.claimedAt!)}'),
               const SizedBox(height: 20),
               if (_actionError != null) ...[
                 Text(
@@ -144,19 +186,38 @@ class _DeadDropDetailScreenState extends State<DeadDropDetailScreen> {
                 )
               else if (api.isLoggedIn &&
                   listing.status == 'available' &&
-                  listing.owner != api.user!.username)
+                  !isOwner)
                 FilledButton(
-                  onPressed: () => _changeReservation(cancel: false),
+                  onPressed: () => _runListingAction(
+                    (service) => service.reserveListing(widget.listingId),
+                    successMessage: (updated) =>
+                        'Reservasi untuk ${updated.foodName} berhasil dibuat.',
+                  ),
                   child: const Text('Reservasi makanan'),
                 )
               else if (api.isLoggedIn &&
                   listing.status == 'reserved' &&
-                  (listing.owner == api.user!.username ||
-                      listing.reservedBy == api.user!.username))
+                  (isOwner || isReserver)) ...[
+                if (isOwner) ...[
+                  FilledButton(
+                    onPressed: () => _runListingAction(
+                      (service) => service.claimListing(widget.listingId),
+                      successMessage: (updated) =>
+                          '${updated.foodName} berhasil ditandai sebagai sudah diklaim.',
+                    ),
+                    child: const Text('Tandai diklaim'),
+                  ),
+                  const SizedBox(height: 12),
+                ],
                 OutlinedButton(
-                  onPressed: () => _changeReservation(cancel: true),
+                  onPressed: () => _runListingAction(
+                    (service) => service.cancelReservation(widget.listingId),
+                    successMessage: (updated) =>
+                        'Reservasi untuk ${updated.foodName} berhasil dibatalkan.',
+                  ),
                   child: const Text('Batalkan reservasi'),
                 ),
+              ],
             ],
           );
         },
