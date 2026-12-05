@@ -1,6 +1,3 @@
-/// Pilihan tetap modul Recipe Alchemist. Nilainya sama dengan `forms.py` dan `models.py`
-/// di repo Django, jadi kode yang dikirim ke API selalu diterima server.
-
 /// Preferensi diet. [code] dikirim/diterima API (mis. `?diet=gluten free`); sama dengan
 /// `DIETS` di `recipe_alchemist/forms.py` dan dengan daftar `diets` dari Spoonacular.
 enum RecipeDiet {
