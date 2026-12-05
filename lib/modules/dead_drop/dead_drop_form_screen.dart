@@ -41,6 +41,9 @@ class _DeadDropFormScreenState extends State<DeadDropFormScreen> {
   late final TextEditingController _longitude;
 
   bool _saving = false;
+  bool _geocoding = false;
+  String? _geocodeMessage;
+  bool _geocodeIsError = false;
   String? _pickupTimeError;
   ApiException? _serverError;
 
@@ -134,6 +137,52 @@ class _DeadDropFormScreenState extends State<DeadDropFormScreen> {
       return '$label harus antara ${min.toInt()} dan ${max.toInt()}.';
     }
     return null;
+  }
+
+  Future<void> _geocodeLocation() async {
+    final query = _pickupLocation.text.trim();
+    if (query.isEmpty) {
+      setState(() {
+        _geocodeMessage = 'Masukkan nama atau alamat lokasi dulu.';
+        _geocodeIsError = true;
+      });
+      return;
+    }
+
+    setState(() {
+      _geocoding = true;
+      _geocodeMessage = 'Sedang mencari lokasi…';
+      _geocodeIsError = false;
+    });
+
+    try {
+      final result = await DeadDropService(
+        context.read<ApiClient>(),
+      ).geocodeLocation(query);
+      if (!mounted) return;
+      _latitude.text = '${result.latitude}';
+      _longitude.text = '${result.longitude}';
+      setState(() {
+        _geocodeMessage = 'Koordinat ditemukan: ${result.displayName}';
+        _geocodeIsError = false;
+      });
+    } on ApiException catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _geocodeMessage = error.message;
+        _geocodeIsError = true;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _geocodeMessage = 'Pencarian lokasi gagal.';
+        _geocodeIsError = true;
+      });
+    } finally {
+      if (mounted) {
+        setState(() => _geocoding = false);
+      }
+    }
   }
 
   Future<void> _submit() async {
@@ -264,6 +313,30 @@ class _DeadDropFormScreenState extends State<DeadDropFormScreen> {
                   ? 'Alamat atau nama lokasi wajib diisi.'
                   : null,
             ),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              key: const Key('dd-form-geocode'),
+              onPressed: (_geocoding || _saving) ? null : _geocodeLocation,
+              icon: _geocoding
+                  ? const SizedBox.square(
+                      dimension: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.location_searching),
+              label: const Text('Cari koordinat lokasi'),
+            ),
+            if (_geocodeMessage != null) ...[
+              const SizedBox(height: 6),
+              Text(
+                _geocodeMessage!,
+                key: const Key('dd-form-geocode-message'),
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: _geocodeIsError
+                      ? Theme.of(context).colorScheme.error
+                      : null,
+                ),
+              ),
+            ],
             const SizedBox(height: 12),
             InkWell(
               key: const Key('dd-form-pickup-time'),
