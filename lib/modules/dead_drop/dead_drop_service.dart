@@ -28,6 +28,16 @@ class DeadDropService {
     return _listingFromResponse(data);
   }
 
+  Future<FoodListing> updateListing(int id, FoodListingDraft draft) async {
+    final data = await _api.put('/api/dead-drop/listings/$id/', draft.toJson());
+
+    return _listingFromResponse(data);
+  }
+
+  Future<void> deleteListing(int id) async {
+    await _api.delete('/api/dead-drop/listings/$id/');
+  }
+
   Future<FoodListing> reserveListing(int id) async {
     final data = await _api.post('/api/dead-drop/listings/$id/reserve/');
 
