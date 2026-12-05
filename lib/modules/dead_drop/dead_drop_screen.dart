@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/api_client.dart';
@@ -7,9 +8,12 @@ import 'dead_drop_detail_screen.dart';
 import 'dead_drop_form_screen.dart';
 import 'dead_drop_service.dart';
 import 'models/food_listing.dart';
+import 'widgets/dead_drop_map_card.dart';
 
 class DeadDropScreen extends StatefulWidget {
-  const DeadDropScreen({super.key});
+  const DeadDropScreen({super.key, this.tileProvider});
+
+  final TileProvider? tileProvider;
 
   @override
   State<DeadDropScreen> createState() => _DeadDropScreenState();
@@ -49,6 +53,16 @@ class _DeadDropScreenState extends State<DeadDropScreen> {
     setState(() {
       _listings = _loadListings();
     });
+  }
+
+  Future<void> _openDetail(int listingId) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => DeadDropDetailScreen(listingId: listingId),
+      ),
+    );
+    if (!mounted) return;
+    _reload();
   }
 
   Future<void> _openCreateForm() async {
@@ -141,7 +155,8 @@ class _DeadDropScreenState extends State<DeadDropScreen> {
                 }
 
                 final listings = snapshot.data ?? [];
-                if (listings.isEmpty) {
+                final showMap = _activeStatus != 'claimed';
+                if (listings.isEmpty && !showMap) {
                   return Center(
                     child: Text(
                       'Belum ada makanan ${_statuses[_activeStatus]!.toLowerCase()}.',
@@ -149,34 +164,44 @@ class _DeadDropScreenState extends State<DeadDropScreen> {
                   );
                 }
 
-                return ListView.builder(
+                return ListView(
                   padding: const EdgeInsets.only(bottom: 88),
-                  itemCount: listings.length,
-                  itemBuilder: (context, index) {
-                    final listing = listings[index];
-
-                    return Card(
-                      margin: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 8,
+                  children: [
+                    if (showMap)
+                      DeadDropMapCard(
+                        status: _activeStatus,
+                        listings: listings,
+                        tileProvider: widget.tileProvider,
+                        onSelectListing: (listing) => _openDetail(listing.id),
                       ),
-                      child: ListTile(
-                        title: Text(listing.foodName),
-                        subtitle: Text(listing.pickupLocation),
-                        trailing: Text(listing.statusLabel),
-                        onTap: () async {
-                          await Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) =>
-                                  DeadDropDetailScreen(listingId: listing.id),
-                            ),
-                          );
-                          if (!mounted) return;
-                          _reload();
-                        },
+                    if (listings.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 24,
+                          vertical: 32,
+                        ),
+                        child: Center(
+                          child: Text(
+                            'Belum ada makanan ${_statuses[_activeStatus]!.toLowerCase()}.',
+                          ),
+                        ),
+                      )
+                    else
+                      ...listings.map(
+                        (listing) => Card(
+                          margin: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 8,
+                          ),
+                          child: ListTile(
+                            title: Text(listing.foodName),
+                            subtitle: Text(listing.pickupLocation),
+                            trailing: Text(listing.statusLabel),
+                            onTap: () => _openDetail(listing.id),
+                          ),
+                        ),
                       ),
-                    );
-                  },
+                  ],
                 );
               },
             ),
