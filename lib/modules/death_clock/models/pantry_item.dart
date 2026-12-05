@@ -2,12 +2,12 @@ import '../../../theme/app_theme.dart';
 
 /// Status peluruhan bahan, dihitung server dari tanggal kedaluwarsa.
 enum PantryStatus {
-  flatlining('FLATLINING', 'Flatlining', PnTone.blood),
-  critical('CRITICAL', 'Critical', PnTone.ember),
-  stable('STABLE', 'Stable', PnTone.ecto),
-  resurrected('RESURRECTED', 'Resurrected', PnTone.hex);
+  flatlining('FLATLINING', 'Flatlining', PnTone.blood, 'Olah hari ini atau cek kondisinya'),
+  critical('CRITICAL', 'Critical', PnTone.ember, 'Olah dalam 3 hari'),
+  stable('STABLE', 'Stable', PnTone.ecto, 'Masih aman disimpan'),
+  resurrected('RESURRECTED', 'Resurrected', PnTone.hex, 'Sudah diolah atau dikonsumsi');
 
-  const PantryStatus(this.code, this.label, this.tone);
+  const PantryStatus(this.code, this.label, this.tone, this.hint);
 
   /// Nilai yang dikirim/diterima API, misalnya `?status=CRITICAL`.
   final String code;
@@ -15,6 +15,9 @@ enum PantryStatus {
 
   /// Warna aksen, sama dengan situs (`STATUS_TONES` di death_clock/models.py).
   final PnTone tone;
+
+  /// Saran singkat, sama dengan `STATUS_HINTS` di death_clock/models.py.
+  final String hint;
 
   static PantryStatus fromCode(String code) => PantryStatus.values.firstWhere(
         (status) => status.code == code,

@@ -2,13 +2,16 @@ import 'package:flutter/material.dart';
 
 import '../../../theme/app_theme.dart';
 import '../models/pantry_item.dart';
+import 'status_badge.dart';
 
 /// Kartu satu bahan: nama, status, sisa hari, dan meter sisa umur
 /// (padanan `templates/death_clock/partials/item_card.html` di situs).
+/// Ketuk kartu untuk membuka detail ([onTap]).
 class PantryItemCard extends StatelessWidget {
-  const PantryItemCard({super.key, required this.item});
+  const PantryItemCard({super.key, required this.item, this.onTap});
 
   final PantryItem item;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -18,11 +21,14 @@ class PantryItemCard extends StatelessWidget {
 
     return Card(
       margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(6),
         side: BorderSide(color: color, width: 1.5),
       ),
-      child: Padding(
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -39,7 +45,7 @@ class PantryItemCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
-                _StatusChip(label: item.statusLabel, color: color),
+                StatusBadge(label: item.statusLabel, color: color),
               ],
             ),
             const SizedBox(height: 4),
@@ -87,32 +93,7 @@ class PantryItemCard extends StatelessWidget {
             ],
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _StatusChip extends StatelessWidget {
-  const _StatusChip({required this.label, required this.color});
-
-  final String label;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      decoration: BoxDecoration(
-        border: Border.all(color: color, width: 1.5),
-        borderRadius: BorderRadius.circular(4),
-      ),
-      child: Text(
-        label.toUpperCase(),
-        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: color,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.8,
-            ),
+        ),
       ),
     );
   }
