@@ -37,6 +37,8 @@ dependencies:
   provider: ^6.1.2
   http: ^1.2.2
   google_fonts: ^6.2.1
+  flutter_map: ^8.4.0
+  latlong2: ^0.10.1
 
 dev_dependencies:
   flutter_test:

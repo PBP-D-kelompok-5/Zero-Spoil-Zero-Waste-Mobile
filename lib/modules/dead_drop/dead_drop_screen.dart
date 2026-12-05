@@ -1,13 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/api_client.dart';
+import '../../screens/login_screen.dart';
+import 'dead_drop_detail_screen.dart';
+import 'dead_drop_form_screen.dart';
 import 'dead_drop_service.dart';
 import 'models/food_listing.dart';
-import 'dead_drop_detail_screen.dart';
+import 'widgets/dead_drop_map_card.dart';
 
 class DeadDropScreen extends StatefulWidget {
-  const DeadDropScreen({super.key});
+  const DeadDropScreen({super.key, this.tileProvider});
+
+  final TileProvider? tileProvider;
 
   @override
   State<DeadDropScreen> createState() => _DeadDropScreenState();
@@ -49,10 +55,63 @@ class _DeadDropScreenState extends State<DeadDropScreen> {
     });
   }
 
+  Future<void> _openDetail(int listingId) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => DeadDropDetailScreen(listingId: listingId),
+      ),
+    );
+    if (!mounted) return;
+    _reload();
+  }
+
+  Future<void> _openCreateForm() async {
+    final created = await Navigator.of(context).push<FoodListing>(
+      MaterialPageRoute<FoodListing>(
+        builder: (_) => const DeadDropFormScreen(),
+      ),
+    );
+    if (!mounted || created == null) return;
+    setState(() {
+      _activeStatus = 'available';
+      _listings = _loadListings();
+    });
+  }
+
+  Future<void> _openLoginToShare() async {
+    final api = context.read<ApiClient>();
+    final wasLoggedIn = api.isLoggedIn;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => const LoginScreen(popOnSuccess: true),
+      ),
+    );
+    if (!mounted) return;
+    if (!wasLoggedIn && api.isLoggedIn) {
+      _reload();
+      await _openCreateForm();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final api = context.watch<ApiClient>();
+
     return Scaffold(
       appBar: AppBar(title: const Text('The Dead Drop')),
+      floatingActionButton: api.isLoggedIn
+          ? FloatingActionButton.extended(
+              key: const Key('dd-create-button'),
+              onPressed: _openCreateForm,
+              icon: const Icon(Icons.add),
+              label: const Text('Bagikan makanan'),
+            )
+          : FloatingActionButton.extended(
+              key: const Key('dd-guest-share-button'),
+              onPressed: _openLoginToShare,
+              icon: const Icon(Icons.login),
+              label: const Text('Masuk untuk berbagi'),
+            ),
       body: Column(
         children: [
           SingleChildScrollView(
@@ -96,7 +155,8 @@ class _DeadDropScreenState extends State<DeadDropScreen> {
                 }
 
                 final listings = snapshot.data ?? [];
-                if (listings.isEmpty) {
+                final showMap = _activeStatus != 'claimed';
+                if (listings.isEmpty && !showMap) {
                   return Center(
                     child: Text(
                       'Belum ada makanan ${_statuses[_activeStatus]!.toLowerCase()}.',
@@ -104,32 +164,44 @@ class _DeadDropScreenState extends State<DeadDropScreen> {
                   );
                 }
 
-                return ListView.builder(
-                  itemCount: listings.length,
-                  itemBuilder: (context, index) {
-                    final listing = listings[index];
-
-                    return Card(
-                      margin: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 8,
+                return ListView(
+                  padding: const EdgeInsets.only(bottom: 88),
+                  children: [
+                    if (showMap)
+                      DeadDropMapCard(
+                        status: _activeStatus,
+                        listings: listings,
+                        tileProvider: widget.tileProvider,
+                        onSelectListing: (listing) => _openDetail(listing.id),
                       ),
-                      child: ListTile(
-                        title: Text(listing.foodName),
-                        subtitle: Text(listing.pickupLocation),
-                        trailing: Text(listing.statusLabel),
-                        onTap: () {
-                          Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => DeadDropDetailScreen(
-                                listingId: listing.id,
-                              ),
-                            ),
-                          );
-                        },
+                    if (listings.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 24,
+                          vertical: 32,
+                        ),
+                        child: Center(
+                          child: Text(
+                            'Belum ada makanan ${_statuses[_activeStatus]!.toLowerCase()}.',
+                          ),
+                        ),
+                      )
+                    else
+                      ...listings.map(
+                        (listing) => Card(
+                          margin: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 8,
+                          ),
+                          child: ListTile(
+                            title: Text(listing.foodName),
+                            subtitle: Text(listing.pickupLocation),
+                            trailing: Text(listing.statusLabel),
+                            onTap: () => _openDetail(listing.id),
+                          ),
+                        ),
                       ),
-                    );
-                  },
+                  ],
                 );
               },
             ),
