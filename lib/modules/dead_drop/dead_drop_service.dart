@@ -1,5 +1,6 @@
 import '../../core/api_client.dart';
 import 'models/food_listing.dart';
+import 'models/food_listing_draft.dart';
 
 class DeadDropService {
   const DeadDropService(this._api);
@@ -17,6 +18,12 @@ class DeadDropService {
 
   Future<FoodListing> fetchListing(int id) async {
     final data = await _api.get('/api/dead-drop/listings/$id/');
+
+    return _listingFromResponse(data);
+  }
+
+  Future<FoodListing> createListing(FoodListingDraft draft) async {
+    final data = await _api.post('/api/dead-drop/listings/', draft.toJson());
 
     return _listingFromResponse(data);
   }
