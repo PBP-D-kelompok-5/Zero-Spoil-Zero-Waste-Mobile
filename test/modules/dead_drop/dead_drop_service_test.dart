@@ -108,4 +108,30 @@ void main() {
     expect(listing.status, 'available');
     expect(listing.reservedBy, isNull);
   });
+
+  test('claimListing posts to the listing claim endpoint', () async {
+    final api = ApiClient(
+      baseUrl: 'https://example.test',
+      httpClient: MockClient((request) async {
+        expect(request.method, 'POST');
+        expect(request.url.path, '/api/dead-drop/listings/1/claim/');
+        return http.Response(
+          jsonEncode({
+            ..._listingJson,
+            'status': 'claimed',
+            'status_label': 'Claimed',
+            'reserved_by': 'reserver',
+            'claimed_at': '2026-11-27T21:15:00+07:00',
+          }),
+          200,
+        );
+      }),
+    );
+
+    final listing = await DeadDropService(api).claimListing(1);
+
+    expect(listing.status, 'claimed');
+    expect(listing.reservedBy, 'reserver');
+    expect(listing.claimedAt, isNotNull);
+  });
 }

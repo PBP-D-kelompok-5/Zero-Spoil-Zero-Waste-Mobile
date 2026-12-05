@@ -12,6 +12,7 @@ Map<String, dynamic> _listing({
   String status = 'available',
   String statusLabel = 'Available',
   String? reservedBy,
+  String? claimedAt,
 }) => {
   'id': 1,
   'food_name': 'Kangkung',
@@ -27,7 +28,7 @@ Map<String, dynamic> _listing({
   'reserved_by': reservedBy,
   'created_at': '2026-11-20T20:49:35+07:00',
   'updated_at': '2026-11-20T20:49:35+07:00',
-  'claimed_at': null,
+  'claimed_at': claimedAt,
 };
 
 void main() {
@@ -81,11 +82,18 @@ void main() {
     await tester.tap(find.text('Reservasi makanan'));
     await tester.pumpAndSettle();
     expect(find.text('Status: Reserved'), findsOneWidget);
+    expect(find.text('Direservasi oleh: reserver'), findsOneWidget);
     expect(find.text('Batalkan reservasi'), findsOneWidget);
+    expect(find.text('Tandai diklaim'), findsNothing);
+    expect(
+      find.text('Reservasi untuk Kangkung berhasil dibuat.'),
+      findsOneWidget,
+    );
 
     await tester.tap(find.text('Batalkan reservasi'));
     await tester.pumpAndSettle();
     expect(find.text('Status: Available'), findsOneWidget);
+    expect(find.text('Direservasi oleh: reserver'), findsNothing);
     expect(find.text('Reservasi makanan'), findsOneWidget);
   });
 
@@ -120,5 +128,119 @@ void main() {
 
     expect(find.text('Reservasi makanan'), findsNothing);
     expect(find.text('Batalkan reservasi'), findsNothing);
+    expect(find.text('Tandai diklaim'), findsNothing);
+  });
+
+  testWidgets('owner can claim a reserved listing and see claimed metadata', (
+    tester,
+  ) async {
+    var listing = _listing(
+      status: 'reserved',
+      statusLabel: 'Reserved',
+      reservedBy: 'reserver',
+    );
+    final api = ApiClient(
+      baseUrl: 'https://example.test',
+      httpClient: MockClient((request) async {
+        if (request.url.path == '/api/auth/login/') {
+          return http.Response(
+            jsonEncode({
+              'user': {'id': 1, 'username': 'poster'},
+              'csrf_token': 'test-csrf-token',
+            }),
+            200,
+          );
+        }
+        if (request.url.path == '/api/dead-drop/listings/1/' &&
+            request.method == 'GET') {
+          return http.Response(jsonEncode(listing), 200);
+        }
+        if (request.url.path == '/api/dead-drop/listings/1/claim/' &&
+            request.method == 'POST') {
+          listing = _listing(
+            status: 'claimed',
+            statusLabel: 'Claimed',
+            reservedBy: 'reserver',
+            claimedAt: '2026-11-27T21:15:00+07:00',
+          );
+          return http.Response(jsonEncode(listing), 200);
+        }
+        return http.Response('{}', 404);
+      }),
+    );
+    await api.login('poster', 'password');
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider<ApiClient>.value(
+        value: api,
+        child: const MaterialApp(home: DeadDropDetailScreen(listingId: 1)),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Direservasi oleh: reserver'), findsOneWidget);
+    expect(find.text('Tandai diklaim'), findsOneWidget);
+    expect(find.text('Batalkan reservasi'), findsOneWidget);
+
+    await tester.tap(find.text('Tandai diklaim'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Status: Claimed'), findsOneWidget);
+    expect(find.textContaining('Selesai pada:'), findsOneWidget);
+    expect(find.text('Tandai diklaim'), findsNothing);
+    expect(find.text('Batalkan reservasi'), findsNothing);
+    expect(
+      find.text('Kangkung berhasil ditandai sebagai sudah diklaim.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('guest reloads listing after logging in from detail screen', (
+    tester,
+  ) async {
+    var detailRequests = 0;
+    final api = ApiClient(
+      baseUrl: 'https://example.test',
+      httpClient: MockClient((request) async {
+        if (request.url.path == '/api/auth/login/' &&
+            request.method == 'POST') {
+          return http.Response(
+            jsonEncode({
+              'user': {'id': 2, 'username': 'reserver'},
+              'csrf_token': 'test-csrf-token',
+            }),
+            200,
+          );
+        }
+        if (request.url.path == '/api/dead-drop/listings/1/' &&
+            request.method == 'GET') {
+          detailRequests++;
+          return http.Response(jsonEncode(_listing()), 200);
+        }
+        return http.Response('{}', 404);
+      }),
+    );
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider<ApiClient>.value(
+        value: api,
+        child: const MaterialApp(home: DeadDropDetailScreen(listingId: 1)),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(detailRequests, 1);
+    expect(find.text('Masuk untuk reservasi'), findsOneWidget);
+
+    await tester.tap(find.text('Masuk untuk reservasi'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byKey(const Key('login-username')), 'reserver');
+    await tester.enterText(find.byKey(const Key('login-password')), 'password');
+    await tester.tap(find.byKey(const Key('login-submit')));
+    await tester.pumpAndSettle();
+
+    expect(detailRequests, 2);
+    expect(find.text('Reservasi makanan'), findsOneWidget);
   });
 }
