@@ -1,27 +1,57 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
-import '../../theme/app_theme.dart';
-import '../../widgets/module_placeholder.dart';
+import '../../core/api_client.dart';
+import '../../widgets/login_required.dart';
+import 'models/recipe_choices.dart';
+import 'recipe_list_view.dart';
+import 'recipe_search_view.dart';
 
 /// Modul 2 · Recipe Alchemist, milik Nuno.
 ///
-/// TODO (Checkpoint 1): ganti `ModulePlaceholder` dengan halaman daftar resep dengan tab Koleksi Saya dan Komunitas (Koleksi Saya butuh login),
-/// yang memanggil `GET /api/recipes/?scope=community` lewat `context.read<ApiClient>().get(...)`.
-/// Taruh model Dart (fromJson) di `lib/modules/recipe_alchemist/models/` dan widget
-/// tambahan di `lib/modules/recipe_alchemist/widgets/`. Ubah file di folder modul ini saja.
+/// Tiga tab:
+/// - **Cari**: resep dari bahan lewat Spoonacular + resep lokal (`GET search/`), boleh tamu
+///   (menyimpan resep butuh login);
+/// - **Koleksi Saya**: resep milik sendiri (`GET ?scope=mine`), tamu diminta masuk;
+/// - **Komunitas**: resep publik (`GET ?scope=community`), boleh tamu.
 class RecipeAlchemistScreen extends StatelessWidget {
   const RecipeAlchemistScreen({super.key});
 
+  static const title = 'Recipe Alchemist';
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Recipe Alchemist')),
-      body: const ModulePlaceholder(
-        icon: Icons.science_outlined,
-        tone: PnTone.hex,
-        owner: 'Nuno Mikael Nugroho',
-        endpoint: 'GET /api/recipes/?scope=community',
-        requiresLogin: false,
+    final loggedIn = context.select<ApiClient, bool>((api) => api.isLoggedIn);
+    return DefaultTabController(
+      length: 3,
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text(title),
+          bottom: TabBar(
+            tabs: [
+              const Tab(text: 'Cari'),
+              Tab(text: RecipeScope.mine.label),
+              Tab(text: RecipeScope.community.label),
+            ],
+          ),
+        ),
+        body: TabBarView(
+          children: [
+            const RecipeSearchView(),
+            if (loggedIn)
+              const RecipeListView(scope: RecipeScope.mine)
+            else
+              const LoginRequired(
+                message:
+                    'Koleksi resep bersifat pribadi. Masuk dulu untuk melihatnya.',
+              ),
+            // Kunci berganti saat login/logout supaya penanda "milik saya" ikut diperbarui.
+            RecipeListView(
+              key: ValueKey('community-$loggedIn'),
+              scope: RecipeScope.community,
+            ),
+          ],
+        ),
       ),
     );
   }
