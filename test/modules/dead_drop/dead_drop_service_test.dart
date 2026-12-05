@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/testing.dart';
 import 'package:zero_spoil_zero_waste_mobile/core/api_client.dart';
 import 'package:zero_spoil_zero_waste_mobile/modules/dead_drop/dead_drop_service.dart';
+import 'package:zero_spoil_zero_waste_mobile/modules/dead_drop/models/food_listing_draft.dart';
 
 const _listingJson = {
   'id': 1,
@@ -133,5 +134,39 @@ void main() {
     expect(listing.status, 'claimed');
     expect(listing.reservedBy, 'reserver');
     expect(listing.claimedAt, isNotNull);
+  });
+
+  test('createListing posts the draft payload to listings endpoint', () async {
+    late Map<String, dynamic> sentBody;
+    final api = ApiClient(
+      baseUrl: 'https://example.test',
+      httpClient: MockClient((request) async {
+        expect(request.method, 'POST');
+        expect(request.url.path, '/api/dead-drop/listings/');
+        sentBody = jsonDecode(request.body) as Map<String, dynamic>;
+        return http.Response(
+          jsonEncode({..._listingJson, 'id': 2, 'food_name': 'Nasi Uduk'}),
+          201,
+        );
+      }),
+    );
+
+    final draft = FoodListingDraft(
+      foodName: '  Nasi Uduk ',
+      description: 'Masih hangat',
+      pickupLocation: 'Kutek Depok',
+      pickupTime: DateTime.utc(2026, 12, 10, 12, 0),
+      pickupNotes: 'Depan gerbang',
+      latitude: -6.364512,
+      longitude: 106.828689,
+    );
+
+    final created = await DeadDropService(api).createListing(draft);
+
+    expect(sentBody['food_name'], 'Nasi Uduk');
+    expect(sentBody['latitude'], -6.364512);
+    expect(sentBody['longitude'], 106.828689);
+    expect(created.id, 2);
+    expect(created.foodName, 'Nasi Uduk');
   });
 }
