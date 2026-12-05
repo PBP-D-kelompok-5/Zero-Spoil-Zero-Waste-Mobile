@@ -44,6 +44,8 @@ class _DeadDropFormScreenState extends State<DeadDropFormScreen> {
   String? _pickupTimeError;
   ApiException? _serverError;
 
+  bool get _isEdit => widget.listing != null;
+
   @override
   void initState() {
     super.initState();
@@ -161,14 +163,21 @@ class _DeadDropFormScreenState extends State<DeadDropFormScreen> {
     final service = DeadDropService(context.read<ApiClient>());
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
+    final existing = widget.listing;
 
     setState(() => _saving = true);
     try {
-      final saved = await service.createListing(_draft);
+      final saved = existing == null
+          ? await service.createListing(_draft)
+          : await service.updateListing(existing.id, _draft);
       if (!mounted) return;
       messenger.showSnackBar(
         SnackBar(
-          content: Text('${saved.foodName} berhasil dibagikan di Dead Drop.'),
+          content: Text(
+            existing == null
+                ? '${saved.foodName} berhasil dibagikan di Dead Drop.'
+                : '${saved.foodName} berhasil diperbarui.',
+          ),
         ),
       );
       navigator.pop(saved);
@@ -201,7 +210,7 @@ class _DeadDropFormScreenState extends State<DeadDropFormScreen> {
     final pickupError = _pickupTimeError ?? _fieldError('pickup_time');
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Bagikan Makanan')),
+      appBar: AppBar(title: Text(_isEdit ? 'Edit listing' : 'Bagikan Makanan')),
       body: Form(
         key: _formKey,
         child: SingleChildScrollView(
@@ -345,7 +354,7 @@ class _DeadDropFormScreenState extends State<DeadDropFormScreen> {
                       dimension: 20,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : const Text('Publikasikan'),
+                  : Text(_isEdit ? 'Simpan perubahan' : 'Publikasikan'),
             ),
           ],
           ),

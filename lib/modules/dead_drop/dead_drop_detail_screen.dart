@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/api_client.dart';
 import '../../screens/login_screen.dart';
+import 'dead_drop_form_screen.dart';
 import 'dead_drop_service.dart';
 import 'models/food_listing.dart';
 
@@ -109,6 +110,70 @@ class _DeadDropDetailScreenState extends State<DeadDropDetailScreen> {
     }
   }
 
+  Future<void> _openEdit(FoodListing listing) async {
+    final updated = await Navigator.of(context).push<FoodListing>(
+      MaterialPageRoute<FoodListing>(
+        builder: (_) => DeadDropFormScreen(listing: listing),
+      ),
+    );
+    if (!mounted || updated == null) return;
+    setState(() {
+      _actionError = null;
+      _listing = Future.value(updated);
+    });
+  }
+
+  Future<void> _confirmAndDelete(FoodListing listing) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Hapus listing?'),
+        content: const Text('Yakin ingin menghapus listing ini?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            key: const Key('dd-confirm-delete'),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    setState(() {
+      _actionLoading = true;
+      _actionError = null;
+    });
+
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+    try {
+      final service = DeadDropService(context.read<ApiClient>());
+      await service.deleteListing(widget.listingId);
+      if (!mounted) return;
+      messenger.showSnackBar(
+        SnackBar(content: Text('${listing.foodName} berhasil dihapus.')),
+      );
+      navigator.pop();
+    } on ApiException catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _actionError = error.message;
+        _actionLoading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _actionError = 'Listing tidak dapat dihapus.';
+        _actionLoading = false;
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final api = context.watch<ApiClient>();
@@ -195,7 +260,25 @@ class _DeadDropDetailScreenState extends State<DeadDropDetailScreen> {
                   ),
                   child: const Text('Reservasi makanan'),
                 )
-              else if (api.isLoggedIn &&
+              else if (isOwner && listing.status == 'available') ...[
+                OutlinedButton(
+                  key: const Key('dd-detail-edit'),
+                  onPressed: () => _openEdit(listing),
+                  child: const Text('Edit'),
+                ),
+                const SizedBox(height: 12),
+                OutlinedButton(
+                  key: const Key('dd-detail-delete'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: Theme.of(context).colorScheme.error,
+                    side: BorderSide(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
+                  onPressed: () => _confirmAndDelete(listing),
+                  child: const Text('Hapus listing'),
+                ),
+              ] else if (api.isLoggedIn &&
                   listing.status == 'reserved' &&
                   (isOwner || isReserver)) ...[
                 if (isOwner) ...[
@@ -206,6 +289,12 @@ class _DeadDropDetailScreenState extends State<DeadDropDetailScreen> {
                           '${updated.foodName} berhasil ditandai sebagai sudah diklaim.',
                     ),
                     child: const Text('Tandai diklaim'),
+                  ),
+                  const SizedBox(height: 12),
+                  OutlinedButton(
+                    key: const Key('dd-detail-edit'),
+                    onPressed: () => _openEdit(listing),
+                    child: const Text('Edit'),
                   ),
                   const SizedBox(height: 12),
                 ],
