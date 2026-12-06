@@ -186,14 +186,20 @@ class _GraveyardScreenState extends State<GraveyardScreen> {
                         Padding(
                           padding: const EdgeInsets.only(right: 8),
                           child: ChoiceChip(
-                            key: Key('graveyard-cat-${entry.key.isEmpty ? 'ALL' : entry.key}'),
+                            key: Key(
+                              'graveyard-cat-${entry.key.isEmpty ? 'ALL' : entry.key}',
+                            ),
                             label: Text(entry.value),
                             selected: _selectedCategory == entry.key,
-                            selectedColor: palette.blood.withValues(alpha: 0.22),
+                            selectedColor: palette.blood.withValues(
+                              alpha: 0.22,
+                            ),
                             side: BorderSide(
                               color: _selectedCategory == entry.key
                                   ? palette.blood
-                                  : theme.colorScheme.outline.withValues(alpha: 0.5),
+                                  : theme.colorScheme.outline.withValues(
+                                      alpha: 0.5,
+                                    ),
                             ),
                             onSelected: (_) {
                               setState(() => _selectedCategory = entry.key);
@@ -207,9 +213,7 @@ class _GraveyardScreenState extends State<GraveyardScreen> {
               ],
             ),
           ),
-          Expanded(
-            child: _buildListArea(context, theme, palette),
-          ),
+          Expanded(child: _buildListArea(context, theme, palette)),
         ],
       ),
     );
@@ -270,7 +274,9 @@ class _GraveyardScreenState extends State<GraveyardScreen> {
               ),
               child: Text(
                 _error!,
-                style: theme.textTheme.bodySmall?.copyWith(color: palette.blood),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: palette.blood,
+                ),
               ),
             ),
           ],

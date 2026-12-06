@@ -100,30 +100,6 @@ Base URL: `https://michael-evan51-pantry-necromancer.pws.cs.ui.ac.id`
 
 Endpoint tambah, ubah, hapus, dan aksi khusus setiap modul ditambahkan untuk pengumpulan akhir.
 
-#### Recipe Alchemist di aplikasi
-
-Modul ini punya tiga tab (`lib/modules/recipe_alchemist/`):
-
-| Tab | Isi | Tamu |
-|---|---|---|
-| **Cari** | Cari resep dari bahan, dengan filter waktu masak dan diet. Hasilnya resep Spoonacular dan resep yang cocok di koleksi atau komunitas. Bisa ikut memakai bahan aktif dari Death Clock | boleh mencari; menyimpan resep meminta masuk |
-| **Koleksi Saya** | Resep milik sendiri: tulis, ubah, hapus, catatan pribadi, dan atur apakah dibagikan ke komunitas | diminta masuk |
-| **Komunitas** | Resep yang dibagikan pengguna lain | boleh membaca |
-
-Alur pencarian:
-
-1. Flutter memanggil `GET /api/recipes/search/` dengan bahan dan filter sebagai query.
-2. Django meminta data ke **Spoonacular** dan mencari di database resep (milik sendiri dan publik).
-   API key Spoonacular hanya ada di server, tidak pernah ada di APK.
-3. Django membalas satu objek JSON: `results` (Spoonacular), `local_results`, `error`, dan `saved_ids`.
-   Bila Spoonacular gagal (mis. kuota habis), `error` berisi pesannya dan `local_results` tetap tampil.
-4. Menekan **Simpan** mengirim `POST /api/recipes/save/`. Resep itu masuk ke tabel yang sama dengan
-   situs web, jadi langsung muncul di Koleksi Saya pada aplikasi dan situs.
-
-Contoh isi lengkap tiap endpoint ada di bagian "Endpoint Recipe Alchemist" pada
-[`docs/API_MOBILE.md`](https://github.com/PBP-D-kelompok-5/Zero-Spoil-Zero-Waste/blob/main/docs/API_MOBILE.md).
-Tes modul: `flutter test test/modules/recipe_alchemist/`.
-
 ## 🗂️ Struktur Proyek
 
 ```

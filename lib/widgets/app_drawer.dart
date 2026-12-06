@@ -25,11 +25,18 @@ class AppDrawer extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Pantry Necromancer', style: theme.textTheme.headlineSmall),
+                  Text(
+                    'Pantry Necromancer',
+                    style: theme.textTheme.headlineSmall,
+                  ),
                   const SizedBox(height: 4),
                   Text(
-                    user == null ? 'Masuk sebagai tamu' : 'Halo, ${user.username}',
-                    style: theme.textTheme.bodyMedium?.copyWith(color: palette.muted),
+                    user == null
+                        ? 'Masuk sebagai tamu'
+                        : 'Halo, ${user.username}',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: palette.muted,
+                    ),
                   ),
                 ],
               ),

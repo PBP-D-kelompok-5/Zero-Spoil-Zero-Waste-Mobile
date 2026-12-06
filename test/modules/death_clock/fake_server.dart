@@ -18,7 +18,8 @@ import 'fixtures.dart';
 /// Data disimpan di memori, jadi tes bisa memeriksa isi "database" setelah aksi.
 class FakeDeathClockServer {
   FakeDeathClockServer({List<Map<String, dynamic>>? items}) {
-    final initial = items ??
+    final initial =
+        items ??
         (jsonDecode(pantryItemsJson) as List).cast<Map<String, dynamic>>();
     for (final item in initial) {
       _items[item['id'] as int] = Map<String, dynamic>.of(item);
@@ -89,7 +90,8 @@ class FakeDeathClockServer {
 
     final match = RegExp('^$base/items/(\\d+)/(\\w+/)?\$').firstMatch(path);
     final item = match == null ? null : _items[int.parse(match.group(1)!)];
-    if (match == null || item == null) return _json({'detail': 'Data tidak ditemukan.'}, 404);
+    if (match == null || item == null)
+      return _json({'detail': 'Data tidak ditemukan.'}, 404);
 
     switch ((method, match.group(2))) {
       case ('GET', null):
@@ -110,7 +112,10 @@ class FakeDeathClockServer {
       case ('POST', 'quantity/'):
         final delta = _body(request)['delta'] as int;
         final quantity = (item['quantity'] as int) + delta;
-        item['quantity'] = quantity.clamp(PantryChoices.minQuantity, PantryChoices.maxQuantity);
+        item['quantity'] = quantity.clamp(
+          PantryChoices.minQuantity,
+          PantryChoices.maxQuantity,
+        );
         return _json(item);
     }
     return _json({'detail': 'Metode tidak diizinkan.'}, 405);
@@ -120,9 +125,12 @@ class FakeDeathClockServer {
     final status = url.queryParameters['status'];
     final query = (url.queryParameters['q'] ?? '').toLowerCase();
     final items = _items.values.where((item) {
-      final matchesStatus =
-          status == null ? item['status'] != 'RESURRECTED' : item['status'] == status;
-      final matchesQuery = (item['name'] as String).toLowerCase().contains(query);
+      final matchesStatus = status == null
+          ? item['status'] != 'RESURRECTED'
+          : item['status'] == status;
+      final matchesQuery = (item['name'] as String).toLowerCase().contains(
+        query,
+      );
       return matchesStatus && matchesQuery;
     }).toList();
     return _json(items);
@@ -147,7 +155,9 @@ class FakeDeathClockServer {
   Map<String, List<String>>? _validate(Map<String, dynamic> body) {
     if (fieldErrors != null) return fieldErrors;
     if ((body['name'] as String? ?? '').trim().isEmpty) {
-      return {'name': ['Bidang ini tidak boleh kosong.']};
+      return {
+        'name': ['Bidang ini tidak boleh kosong.'],
+      };
     }
     return null;
   }
@@ -164,7 +174,8 @@ class FakeDeathClockServer {
       ..['storage'] = body['storage']
       ..['purchase_date'] = body['purchase_date']
       // Perkiraan palsu: 7 hari setelah tanggal beli.
-      ..['expiry_date'] = expiry ?? apiDate(purchase.add(const Duration(days: 7)))
+      ..['expiry_date'] =
+          expiry ?? apiDate(purchase.add(const Duration(days: 7)))
       ..['expiry_is_estimate'] = expiry == null
       ..['notes'] = body['notes'] ?? '';
     _refreshDerived(item);
@@ -172,29 +183,38 @@ class FakeDeathClockServer {
 
   void _refreshDerived(Map<String, dynamic> item) {
     final today = dateOnly(DateTime.now());
-    final days = DateTime.parse(item['expiry_date'] as String).difference(today).inDays;
+    final days = DateTime.parse(item['expiry_date'] as String)
+        .difference(today)
+        .inDays;
     final resurrected = item['resurrected_at'] != null;
     final status = resurrected
         ? 'RESURRECTED'
         : days <= 0
-            ? 'FLATLINING'
-            : days <= 3
-                ? 'CRITICAL'
-                : 'STABLE';
+        ? 'FLATLINING'
+        : days <= 3
+        ? 'CRITICAL'
+        : 'STABLE';
     item
-      ..['category_label'] =
-          PantryChoices.labelOf(PantryChoices.categories, item['category'] as String)
-      ..['unit_label'] = PantryChoices.labelOf(PantryChoices.units, item['unit'] as String)
-      ..['storage_label'] =
-          PantryChoices.labelOf(PantryChoices.storages, item['storage'] as String)
+      ..['category_label'] = PantryChoices.labelOf(
+        PantryChoices.categories,
+        item['category'] as String,
+      )
+      ..['unit_label'] = PantryChoices.labelOf(
+        PantryChoices.units,
+        item['unit'] as String,
+      )
+      ..['storage_label'] = PantryChoices.labelOf(
+        PantryChoices.storages,
+        item['storage'] as String,
+      )
       ..['days_left'] = days
       ..['countdown_label'] = days < 0
           ? 'Lewat ${-days} hari'
           : days == 0
-              ? 'Hari ini'
-              : days == 1
-                  ? 'Besok'
-                  : '$days hari lagi'
+          ? 'Hari ini'
+          : days == 1
+          ? 'Besok'
+          : '$days hari lagi'
       ..['status'] = status
       ..['status_label'] = status[0] + status.substring(1).toLowerCase()
       ..['life_percent'] = days <= 0 ? 0 : 50
@@ -210,16 +230,17 @@ class FakeDeathClockServer {
       for (final status in ['FLATLINING', 'CRITICAL', 'STABLE', 'RESURRECTED'])
         status: count(status),
     };
-    counts['ACTIVE'] = counts['FLATLINING']! + counts['CRITICAL']! + counts['STABLE']!;
+    counts['ACTIVE'] =
+        counts['FLATLINING']! + counts['CRITICAL']! + counts['STABLE']!;
     return {'counts': counts, 'critical_days': 3};
   }
 
   http.Response _seed() {
     if (_items.isNotEmpty) {
-      return _json(
-        {'detail': 'Data contoh hanya bisa diisi saat inventarismu masih kosong.'},
-        409,
-      );
+      return _json({
+        'detail':
+            'Data contoh hanya bisa diisi saat inventarismu masih kosong.',
+      }, 409);
     }
     final today = dateOnly(DateTime.now());
     for (var i = 1; i <= 50; i++) {
@@ -237,19 +258,21 @@ class FakeDeathClockServer {
     return _json({'created': 50, 'counts': _summary()['counts']}, 201);
   }
 
-  static Map<String, dynamic> _body(http.Request request) => request.body.isEmpty
+  static Map<String, dynamic> _body(http.Request request) =>
+      request.body.isEmpty
       ? const {}
       : jsonDecode(request.body) as Map<String, dynamic>;
 
   static http.Response _json(Object body, [int status = 200]) => http.Response(
-        jsonEncode(body),
-        status,
-        headers: {'content-type': 'application/json; charset=utf-8'},
-      );
+    jsonEncode(body),
+    status,
+    headers: {'content-type': 'application/json; charset=utf-8'},
+  );
 }
 
 /// Aplikasi minimal untuk widget test: Provider [ApiClient] + tema aplikasi.
-Widget testApp(ApiClient api, Widget home) => ChangeNotifierProvider<ApiClient>.value(
+Widget testApp(ApiClient api, Widget home) =>
+    ChangeNotifierProvider<ApiClient>.value(
       value: api,
       child: MaterialApp(theme: AppTheme.dark(), home: home),
     );

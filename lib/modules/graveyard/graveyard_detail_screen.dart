@@ -43,9 +43,9 @@ class _GraveyardDetailScreenState extends State<GraveyardDetailScreen> {
     });
 
     try {
-      final data = await context
-          .read<ApiClient>()
-          .get('/api/graveyard/items/${widget.itemId}/');
+      final data = await context.read<ApiClient>().get(
+        '/api/graveyard/items/${widget.itemId}/',
+      );
       if (!mounted) return;
       if (data is Map<String, dynamic>) {
         setState(() {
@@ -149,7 +149,9 @@ class _GraveyardDetailScreenState extends State<GraveyardDetailScreen> {
               ),
               child: Text(
                 _error!,
-                style: theme.textTheme.bodySmall?.copyWith(color: palette.blood),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: palette.blood,
+                ),
               ),
             ),
           ],
@@ -164,7 +166,10 @@ class _GraveyardDetailScreenState extends State<GraveyardDetailScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
                   decoration: BoxDecoration(
                     color: palette.blood.withValues(alpha: 0.14),
                     borderRadius: BorderRadius.circular(4),
@@ -189,7 +194,9 @@ class _GraveyardDetailScreenState extends State<GraveyardDetailScreen> {
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
-                        item.reasonLabel.isEmpty ? item.reason : item.reasonLabel,
+                        item.reasonLabel.isEmpty
+                            ? item.reason
+                            : item.reasonLabel,
                         style: theme.textTheme.bodyMedium?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
                         ),

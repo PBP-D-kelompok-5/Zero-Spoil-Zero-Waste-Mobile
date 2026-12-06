@@ -20,12 +20,15 @@ class DeathClockService {
     String? storage,
     String? query,
   }) async {
-    final data = await _api.get('$_base/items/', query: {
-      'status': status?.code,
-      'category': category,
-      'storage': storage,
-      'q': query?.trim(),
-    });
+    final data = await _api.get(
+      '$_base/items/',
+      query: {
+        'status': status?.code,
+        'category': category,
+        'storage': storage,
+        'q': query?.trim(),
+      },
+    );
     return PantryItem.listFromJson(data);
   }
 

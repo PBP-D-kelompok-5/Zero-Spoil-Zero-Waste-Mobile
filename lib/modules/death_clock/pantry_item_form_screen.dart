@@ -62,7 +62,9 @@ class _PantryItemFormScreenState extends State<PantryItemFormScreen> {
     final today = dateOnly(DateTime.now());
     final picked = await showDatePicker(
       context: context,
-      initialDate: _draft.purchaseDate.isAfter(today) ? today : _draft.purchaseDate,
+      initialDate: _draft.purchaseDate.isAfter(today)
+          ? today
+          : _draft.purchaseDate,
       firstDate: DateTime(2000),
       lastDate: today,
       helpText: 'Tanggal beli',
@@ -78,7 +80,10 @@ class _PantryItemFormScreenState extends State<PantryItemFormScreen> {
   /// Memilih tanggal kedaluwarsa dari label kemasan. Batal memilih = tetap perkiraan otomatis.
   Future<void> _pickExpiryDate() async {
     final purchase = _draft.purchaseDate;
-    var initial = _draft.expiryDate ?? widget.item?.expiryDate ?? purchase.add(const Duration(days: 7));
+    var initial =
+        _draft.expiryDate ??
+        widget.item?.expiryDate ??
+        purchase.add(const Duration(days: 7));
     if (initial.isBefore(purchase)) initial = purchase;
     final picked = await showDatePicker(
       context: context,
@@ -126,11 +131,14 @@ class _PantryItemFormScreenState extends State<PantryItemFormScreen> {
         _saving = false;
         if (error is ApiException) _serverError = error;
       });
-      final hasFieldErrors = error is ApiException && error.fieldErrors.isNotEmpty;
+      final hasFieldErrors =
+          error is ApiException && error.fieldErrors.isNotEmpty;
       messenger.showSnackBar(
         SnackBar(
           content: Text(
-            hasFieldErrors ? 'Periksa lagi isian yang ditandai.' : deathClockErrorText(error),
+            hasFieldErrors
+                ? 'Periksa lagi isian yang ditandai.'
+                : deathClockErrorText(error),
           ),
         ),
       );
@@ -161,8 +169,9 @@ class _PantryItemFormScreenState extends State<PantryItemFormScreen> {
                 hintText: 'mis. Bayam',
                 errorText: _fieldError('name'),
               ),
-              validator: (value) =>
-                  (value ?? '').trim().isEmpty ? 'Nama bahan wajib diisi.' : null,
+              validator: (value) => (value ?? '').trim().isEmpty
+                  ? 'Nama bahan wajib diisi.'
+                  : null,
             ),
             const SizedBox(height: 8),
             _ChoiceField(
@@ -234,7 +243,9 @@ class _PantryItemFormScreenState extends State<PantryItemFormScreen> {
               contentPadding: EdgeInsets.zero,
               title: const Text('Perkirakan kedaluwarsa otomatis'),
               subtitle: Text(
-                expiry == null ? _estimateHelp : 'Memakai tanggal dari label kemasan.',
+                expiry == null
+                    ? _estimateHelp
+                    : 'Memakai tanggal dari label kemasan.',
                 style: theme.textTheme.bodySmall?.copyWith(color: muted),
               ),
               value: expiry == null,
@@ -255,7 +266,12 @@ class _PantryItemFormScreenState extends State<PantryItemFormScreen> {
                 onTap: _pickExpiryDate,
               )
             else if (_fieldError('expiry_date') case final error?)
-              Text(error, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error)),
+              Text(
+                error,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.error,
+                ),
+              ),
             const SizedBox(height: 16),
             TextFormField(
               key: const Key('dc-form-notes'),

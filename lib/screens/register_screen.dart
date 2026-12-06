@@ -36,12 +36,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
     });
     try {
       final message = await context.read<ApiClient>().register(
-            _username.text.trim(),
-            _password1.text,
-            _password2.text,
-          );
+        _username.text.trim(),
+        _password1.text,
+        _password2.text,
+      );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(message)));
       Navigator.of(context).pop(_username.text.trim());
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e);
@@ -58,7 +59,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
     final theme = Theme.of(context);
     final error = _error;
     // Pesan umum hanya ditampilkan jika tidak ada error yang bisa ditaruh di field.
-    final generalError = error != null &&
+    final generalError =
+        error != null &&
             error.fieldError('username') == null &&
             error.fieldError('password1') == null &&
             error.fieldError('password2') == null
@@ -86,7 +88,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         errorText: error?.fieldError('username'),
                       ),
                       textInputAction: TextInputAction.next,
-                      validator: (value) => _required(value?.trim(), 'Username'),
+                      validator: (value) =>
+                          _required(value?.trim(), 'Username'),
                     ),
                     const SizedBox(height: 16),
                     TextFormField(
@@ -112,11 +115,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         errorMaxLines: 3,
                       ),
                       onFieldSubmitted: (_) => _submit(),
-                      validator: (value) => _required(value, 'Konfirmasi password'),
+                      validator: (value) =>
+                          _required(value, 'Konfirmasi password'),
                     ),
                     if (generalError != null) ...[
                       const SizedBox(height: 16),
-                      Text(generalError, style: TextStyle(color: theme.colorScheme.error)),
+                      Text(
+                        generalError,
+                        style: TextStyle(color: theme.colorScheme.error),
+                      ),
                     ],
                     const SizedBox(height: 24),
                     FilledButton(

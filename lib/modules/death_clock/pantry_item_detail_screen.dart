@@ -42,7 +42,8 @@ class _PantryItemDetailScreenState extends State<PantryItemDetailScreen> {
   /// Aksi sudah diolah/kembalikan/hapus sedang berjalan.
   bool _busy = false;
 
-  DeathClockService get _service => DeathClockService(context.read<ApiClient>());
+  DeathClockService get _service =>
+      DeathClockService(context.read<ApiClient>());
 
   @override
   void initState() {
@@ -137,7 +138,9 @@ class _PantryItemDetailScreenState extends State<PantryItemDetailScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Hapus bahan?'),
-        content: Text('$name akan dihapus dari inventaris dan tidak bisa dikembalikan.'),
+        content: Text(
+          '$name akan dihapus dari inventaris dan tidak bisa dikembalikan.',
+        ),
         actions: [
           TextButton(
             key: const Key('dc-delete-cancel'),
@@ -146,7 +149,9 @@ class _PantryItemDetailScreenState extends State<PantryItemDetailScreen> {
           ),
           TextButton(
             key: const Key('dc-delete-confirm'),
-            style: TextButton.styleFrom(foregroundColor: PnPalette.of(context).blood),
+            style: TextButton.styleFrom(
+              foregroundColor: PnPalette.of(context).blood,
+            ),
             onPressed: () => Navigator.of(context).pop(true),
             child: const Text('Hapus'),
           ),
@@ -228,7 +233,9 @@ class _PantryItemDetailScreenState extends State<PantryItemDetailScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               child: Row(
                 children: [
-                  Expanded(child: Text('Jumlah', style: theme.textTheme.titleSmall)),
+                  Expanded(
+                    child: Text('Jumlah', style: theme.textTheme.titleSmall),
+                  ),
                   QuantityStepper(
                     quantity: _quantity,
                     unitLabel: item.unitLabel,
@@ -241,22 +248,33 @@ class _PantryItemDetailScreenState extends State<PantryItemDetailScreen> {
           const SizedBox(height: 16),
           _InfoRow(label: 'Kategori', value: item.categoryLabel),
           _InfoRow(label: 'Tempat simpan', value: item.storageLabel),
-          _InfoRow(label: 'Tanggal beli', value: displayDate(item.purchaseDate)),
           _InfoRow(
-            label: item.expiryIsEstimate ? 'Perkiraan kedaluwarsa' : 'Kedaluwarsa',
+            label: 'Tanggal beli',
+            value: displayDate(item.purchaseDate),
+          ),
+          _InfoRow(
+            label: item.expiryIsEstimate
+                ? 'Perkiraan kedaluwarsa'
+                : 'Kedaluwarsa',
             value: item.expiryIsEstimate
                 ? '${displayDate(item.expiryDate)} (perkiraan)'
                 : displayDate(item.expiryDate),
           ),
           if (item.resurrectedAt case final resurrectedAt?)
-            _InfoRow(label: 'Diolah pada', value: displayDateTime(resurrectedAt)),
-          if (item.notes.isNotEmpty) _InfoRow(label: 'Catatan', value: item.notes),
+            _InfoRow(
+              label: 'Diolah pada',
+              value: displayDateTime(resurrectedAt),
+            ),
+          if (item.notes.isNotEmpty)
+            _InfoRow(label: 'Catatan', value: item.notes),
           const SizedBox(height: 24),
           FilledButton.icon(
             key: const Key('dc-detail-resurrect'),
             onPressed: _busy ? null : _toggleResurrected,
             icon: Icon(item.isResurrected ? Icons.undo : Icons.auto_awesome),
-            label: Text(item.isResurrected ? 'Kembalikan ke inventaris' : 'Sudah diolah'),
+            label: Text(
+              item.isResurrected ? 'Kembalikan ke inventaris' : 'Sudah diolah',
+            ),
           ),
           if (!item.isResurrected) ...[
             const SizedBox(height: 8),
@@ -295,7 +313,9 @@ class _CountdownPanel extends StatelessWidget {
           Row(
             children: [
               Icon(
-                item.isResurrected ? Icons.auto_awesome : Icons.hourglass_bottom,
+                item.isResurrected
+                    ? Icons.auto_awesome
+                    : Icons.hourglass_bottom,
                 color: color,
               ),
               const SizedBox(width: 8),

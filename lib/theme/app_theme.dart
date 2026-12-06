@@ -53,12 +53,12 @@ class PnPalette extends ThemeExtension<PnPalette> {
       Theme.of(context).extension<PnPalette>() ?? dark;
 
   Color tone(PnTone tone) => switch (tone) {
-        PnTone.ecto => ecto,
-        PnTone.ember => ember,
-        PnTone.blood => blood,
-        PnTone.hex => hex,
-        PnTone.frost => frost,
-      };
+    PnTone.ecto => ecto,
+    PnTone.ember => ember,
+    PnTone.blood => blood,
+    PnTone.hex => hex,
+    PnTone.frost => frost,
+  };
 
   @override
   PnPalette copyWith({
@@ -69,16 +69,15 @@ class PnPalette extends ThemeExtension<PnPalette> {
     Color? frost,
     Color? muted,
     Color? raised,
-  }) =>
-      PnPalette(
-        ecto: ecto ?? this.ecto,
-        ember: ember ?? this.ember,
-        blood: blood ?? this.blood,
-        hex: hex ?? this.hex,
-        frost: frost ?? this.frost,
-        muted: muted ?? this.muted,
-        raised: raised ?? this.raised,
-      );
+  }) => PnPalette(
+    ecto: ecto ?? this.ecto,
+    ember: ember ?? this.ember,
+    blood: blood ?? this.blood,
+    hex: hex ?? this.hex,
+    frost: frost ?? this.frost,
+    muted: muted ?? this.muted,
+    raised: raised ?? this.raised,
+  );
 
   @override
   PnPalette lerp(ThemeExtension<PnPalette>? other, double t) {
@@ -99,24 +98,24 @@ class AppTheme {
   AppTheme._();
 
   static ThemeData dark() => _build(
-        brightness: Brightness.dark,
-        background: const Color(0xFF15131A),
-        card: const Color(0xFF1E1B24),
-        ink: const Color(0xFFF2EAD8),
-        inkSoft: const Color(0xFFD4CBB7),
-        line: const Color(0xFF968D7A),
-        palette: PnPalette.dark,
-      );
+    brightness: Brightness.dark,
+    background: const Color(0xFF15131A),
+    card: const Color(0xFF1E1B24),
+    ink: const Color(0xFFF2EAD8),
+    inkSoft: const Color(0xFFD4CBB7),
+    line: const Color(0xFF968D7A),
+    palette: PnPalette.dark,
+  );
 
   static ThemeData light() => _build(
-        brightness: Brightness.light,
-        background: const Color(0xFFF3EAD6),
-        card: const Color(0xFFFBF6EA),
-        ink: const Color(0xFF1F1B16),
-        inkSoft: const Color(0xFF463D32),
-        line: const Color(0xFF26211C),
-        palette: PnPalette.light,
-      );
+    brightness: Brightness.light,
+    background: const Color(0xFFF3EAD6),
+    card: const Color(0xFFFBF6EA),
+    ink: const Color(0xFF1F1B16),
+    inkSoft: const Color(0xFF463D32),
+    line: const Color(0xFF26211C),
+    palette: PnPalette.light,
+  );
 
   static ThemeData _build({
     required Brightness brightness,
@@ -151,8 +150,9 @@ class AppTheme {
       colorScheme: scheme,
       scaffoldBackgroundColor: background,
     );
-    final textTheme =
-        googleFontsEnabled ? _fonts(base.textTheme) : base.textTheme;
+    final textTheme = googleFontsEnabled
+        ? _fonts(base.textTheme)
+        : base.textTheme;
 
     return base.copyWith(
       textTheme: textTheme,

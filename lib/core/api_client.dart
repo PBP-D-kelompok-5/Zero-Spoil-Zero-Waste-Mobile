@@ -20,8 +20,8 @@ import 'http_client_factory.dart';
 /// - Respons 4xx/5xx dilempar sebagai [ApiException] berisi pesan dan error per field.
 class ApiClient extends ChangeNotifier {
   ApiClient({String? baseUrl, http.Client? httpClient})
-      : baseUrl = _withoutTrailingSlash(baseUrl ?? AppConfig.baseUrl),
-        _http = httpClient ?? createHttpClient();
+    : baseUrl = _withoutTrailingSlash(baseUrl ?? AppConfig.baseUrl),
+      _http = httpClient ?? createHttpClient();
 
   final String baseUrl;
   final http.Client _http;
@@ -145,8 +145,9 @@ class ApiClient extends ChangeNotifier {
     if (hasBody) headers['Content-Type'] = 'application/json; charset=utf-8';
     if (!kIsWeb) {
       if (_cookies.isNotEmpty) {
-        headers['Cookie'] =
-            _cookies.entries.map((e) => '${e.key}=${e.value}').join('; ');
+        headers['Cookie'] = _cookies.entries
+            .map((e) => '${e.key}=${e.value}')
+            .join('; ');
       }
       // Browser mengisi Origin sendiri; klien native harus menambahkannya.
       if (isWrite) headers['Origin'] = Uri.parse(baseUrl).origin;
@@ -181,8 +182,10 @@ class ApiClient extends ChangeNotifier {
       if (value.length >= 2 && value.startsWith('"') && value.endsWith('"')) {
         value = value.substring(1, value.length - 1);
       }
-      final expired =
-          RegExp(r'max-age=0(;|$)', caseSensitive: false).hasMatch(cookie);
+      final expired = RegExp(
+        r'max-age=0(;|$)',
+        caseSensitive: false,
+      ).hasMatch(cookie);
       if (value.isEmpty || expired) {
         _cookies.remove(name);
       } else {

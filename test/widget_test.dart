@@ -10,26 +10,35 @@ import 'package:zero_spoil_zero_waste_mobile/theme/app_theme.dart';
 
 /// Server palsu: tamu belum login, dan login "evan" selalu berhasil.
 ApiClient _fakeApi() => ApiClient(
-      baseUrl: 'https://pws.example',
-      httpClient: MockClient((request) async {
-        final body = switch (request.url.path) {
-          '/api/auth/me/' => {'status': true, 'is_authenticated': false, 'user': null},
-          '/api/auth/login/' => {
-              'status': true,
-              'user': {'id': 1, 'username': 'evan'},
-              'csrf_token': 't',
-            },
-          _ => {'status': true},
-        };
-        return http.Response(jsonEncode(body), 200,
-            headers: {'content-type': 'application/json'});
-      }),
+  baseUrl: 'https://pws.example',
+  httpClient: MockClient((request) async {
+    final body = switch (request.url.path) {
+      '/api/auth/me/' => {
+        'status': true,
+        'is_authenticated': false,
+        'user': null,
+      },
+      '/api/auth/login/' => {
+        'status': true,
+        'user': {'id': 1, 'username': 'evan'},
+        'csrf_token': 't',
+      },
+      _ => {'status': true},
+    };
+    return http.Response(
+      jsonEncode(body),
+      200,
+      headers: {'content-type': 'application/json'},
     );
+  }),
+);
 
 void main() {
   setUpAll(() => AppTheme.googleFontsEnabled = false);
 
-  testWidgets('tamu: login, lanjut sebagai tamu, drawer berisi lima modul', (tester) async {
+  testWidgets('tamu: login, lanjut sebagai tamu, drawer berisi lima modul', (
+    tester,
+  ) async {
     await tester.pumpWidget(PantryNecromancerApp(api: _fakeApi()));
     await tester.pumpAndSettle();
 
@@ -54,7 +63,9 @@ void main() {
     expect(find.textContaining('Masuk dulu'), findsOneWidget);
   });
 
-  testWidgets('login berhasil membuka beranda dengan nama pengguna', (tester) async {
+  testWidgets('login berhasil membuka beranda dengan nama pengguna', (
+    tester,
+  ) async {
     await tester.pumpWidget(PantryNecromancerApp(api: _fakeApi()));
     await tester.pumpAndSettle();
 

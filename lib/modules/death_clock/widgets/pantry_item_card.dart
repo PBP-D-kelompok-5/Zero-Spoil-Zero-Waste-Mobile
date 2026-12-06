@@ -29,70 +29,74 @@ class PantryItemCard extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Text(
-                    item.name,
-                    style: theme.textTheme.titleMedium,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                StatusBadge(label: item.statusLabel, color: color),
-              ],
-            ),
-            const SizedBox(height: 4),
-            Text(
-              '${item.quantityLabel} · ${item.storageLabel} · ${item.categoryLabel}',
-              style: theme.textTheme.bodySmall?.copyWith(color: palette.muted),
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Icon(
-                  item.isResurrected ? Icons.auto_awesome : Icons.hourglass_bottom,
-                  size: 18,
-                  color: color,
-                ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    item.isResurrected
-                        ? 'Sudah diolah'
-                        : item.expiryIsEstimate
-                            ? '${item.countdownLabel} (perkiraan)'
-                            : item.countdownLabel,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: color,
-                      fontWeight: FontWeight.w600,
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Text(
+                      item.name,
+                      style: theme.textTheme.titleMedium,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                ),
-              ],
-            ),
-            if (!item.isResurrected) ...[
-              const SizedBox(height: 8),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(3),
-                child: LinearProgressIndicator(
-                  value: item.lifePercent / 100,
-                  minHeight: 6,
-                  color: color,
-                  backgroundColor: palette.raised,
-                  semanticsLabel: 'Sisa umur',
-                  semanticsValue: '${item.lifePercent}%',
+                  const SizedBox(width: 8),
+                  StatusBadge(label: item.statusLabel, color: color),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Text(
+                '${item.quantityLabel} · ${item.storageLabel} · ${item.categoryLabel}',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: palette.muted,
                 ),
               ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Icon(
+                    item.isResurrected
+                        ? Icons.auto_awesome
+                        : Icons.hourglass_bottom,
+                    size: 18,
+                    color: color,
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      item.isResurrected
+                          ? 'Sudah diolah'
+                          : item.expiryIsEstimate
+                          ? '${item.countdownLabel} (perkiraan)'
+                          : item.countdownLabel,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: color,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              if (!item.isResurrected) ...[
+                const SizedBox(height: 8),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(3),
+                  child: LinearProgressIndicator(
+                    value: item.lifePercent / 100,
+                    minHeight: 6,
+                    color: color,
+                    backgroundColor: palette.raised,
+                    semanticsLabel: 'Sisa umur',
+                    semanticsValue: '${item.lifePercent}%',
+                  ),
+                ),
+              ],
             ],
-          ],
-        ),
+          ),
         ),
       ),
     );

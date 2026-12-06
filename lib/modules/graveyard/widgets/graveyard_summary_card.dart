@@ -12,11 +12,18 @@ class GraveyardSummaryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = PnPalette.of(context);
-    final totalLoss = items.fold<double>(0, (sum, item) => sum + item.estimatedLoss);
-    final totalCarbon =
-        items.fold<double>(0, (sum, item) => sum + item.estimatedCarbonKg);
-    final totalWeight =
-        items.fold<double>(0, (sum, item) => sum + item.effectiveWeightKg);
+    final totalLoss = items.fold<double>(
+      0,
+      (sum, item) => sum + item.estimatedLoss,
+    );
+    final totalCarbon = items.fold<double>(
+      0,
+      (sum, item) => sum + item.estimatedCarbonKg,
+    );
+    final totalWeight = items.fold<double>(
+      0,
+      (sum, item) => sum + item.effectiveWeightKg,
+    );
 
     return Column(
       children: [
@@ -94,7 +101,10 @@ class _MetricTile extends StatelessWidget {
               Container(
                 width: 7,
                 height: 7,
-                decoration: BoxDecoration(color: accent, shape: BoxShape.circle),
+                decoration: BoxDecoration(
+                  color: accent,
+                  shape: BoxShape.circle,
+                ),
               ),
               const SizedBox(width: 6),
               Expanded(

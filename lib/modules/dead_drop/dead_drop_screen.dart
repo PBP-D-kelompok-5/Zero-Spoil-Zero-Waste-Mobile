@@ -121,9 +121,8 @@ class _DeadDropScreenState extends State<DeadDropScreen> {
                         onTap: () {
                           Navigator.of(context).push(
                             MaterialPageRoute<void>(
-                              builder: (_) => DeadDropDetailScreen(
-                                listingId: listing.id,
-                              ),
+                              builder: (_) =>
+                                  DeadDropDetailScreen(listingId: listing.id),
                             ),
                           );
                         },

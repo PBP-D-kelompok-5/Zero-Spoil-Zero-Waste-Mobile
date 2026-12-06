@@ -65,7 +65,8 @@ final List<ModuleInfo> appModules = [
     number: 4,
     title: 'The Graveyard',
     owner: 'Adam Wahyu Syaputra',
-    description: 'Catatan bahan yang terbuang beserta kerugian uang dan emisi CO₂.',
+    description:
+        'Catatan bahan yang terbuang beserta kerugian uang dan emisi CO₂.',
     icon: Icons.delete_sweep_outlined,
     tone: PnTone.blood,
     builder: (_) => const GraveyardScreen(),

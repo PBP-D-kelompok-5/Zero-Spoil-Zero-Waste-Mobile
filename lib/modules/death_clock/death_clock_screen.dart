@@ -28,7 +28,8 @@ class DeathClockScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: const Text(title)),
       body: const LoginRequired(
-        message: 'Data modul ini bersifat pribadi. Masuk dulu untuk melihatnya.',
+        message:
+            'Data modul ini bersifat pribadi. Masuk dulu untuk melihatnya.',
       ),
     );
   }
@@ -58,7 +59,8 @@ class _PantryListViewState extends State<PantryListView> {
   PantrySummary? _summary;
   bool _seeding = false;
 
-  DeathClockService get _service => DeathClockService(context.read<ApiClient>());
+  DeathClockService get _service =>
+      DeathClockService(context.read<ApiClient>());
 
   @override
   void initState() {
@@ -73,7 +75,8 @@ class _PantryListViewState extends State<PantryListView> {
     super.dispose();
   }
 
-  Future<List<PantryItem>> _load() => _service.fetchItems(status: _status, query: _query);
+  Future<List<PantryItem>> _load() =>
+      _service.fetchItems(status: _status, query: _query);
 
   /// Angka di chip hanya pelengkap: kalau gagal dimuat, chip tampil tanpa angka.
   Future<void> _loadSummary() async {
@@ -141,11 +144,15 @@ class _PantryListViewState extends State<PantryListView> {
     try {
       final created = await service.seedDemo();
       messenger.showSnackBar(
-        SnackBar(content: Text('$created bahan contoh ditambahkan. Silakan dicoba!')),
+        SnackBar(
+          content: Text('$created bahan contoh ditambahkan. Silakan dicoba!'),
+        ),
       );
       if (mounted) await _refresh();
     } catch (error) {
-      messenger.showSnackBar(SnackBar(content: Text(deathClockErrorText(error))));
+      messenger.showSnackBar(
+        SnackBar(content: Text(deathClockErrorText(error))),
+      );
     } finally {
       if (mounted) setState(() => _seeding = false);
     }
@@ -268,7 +275,8 @@ class _PantryListViewState extends State<PantryListView> {
     final filtered = _status != null || _query.isNotEmpty;
     // Tombol data contoh hanya untuk inventaris yang benar-benar kosong (aturan server).
     final emptyInventory =
-        summary != null && summary.active + summary.count(PantryStatus.resurrected) == 0;
+        summary != null &&
+        summary.active + summary.count(PantryStatus.resurrected) == 0;
     if (filtered) {
       return const _MessageList(
         icon: Icons.search_off,
@@ -310,7 +318,11 @@ class _MessageList extends StatelessWidget {
         const SizedBox(height: 48),
         Icon(icon, size: 48, color: PnPalette.of(context).muted),
         const SizedBox(height: 16),
-        Text(message, style: theme.textTheme.bodyLarge, textAlign: TextAlign.center),
+        Text(
+          message,
+          style: theme.textTheme.bodyLarge,
+          textAlign: TextAlign.center,
+        ),
         if (action != null) ...[
           const SizedBox(height: 16),
           Center(child: action),

@@ -49,7 +49,13 @@ void main() {
 
   test('PantrySummary membaca GET summary/', () {
     final summary = PantrySummary.fromJson({
-      'counts': {'FLATLINING': 2, 'CRITICAL': 1, 'STABLE': 4, 'RESURRECTED': 3, 'ACTIVE': 7},
+      'counts': {
+        'FLATLINING': 2,
+        'CRITICAL': 1,
+        'STABLE': 4,
+        'RESURRECTED': 3,
+        'ACTIVE': 7,
+      },
       'critical_days': 3,
     });
     expect(summary.count(PantryStatus.flatlining), 2);
@@ -93,7 +99,10 @@ void main() {
 
   test('label pilihan sama dengan Django', () {
     expect(PantryChoices.labelOf(PantryChoices.units, 'pack'), 'bungkus');
-    expect(PantryChoices.labelOf(PantryChoices.storages, 'PANTRY'), 'Rak dapur');
+    expect(
+      PantryChoices.labelOf(PantryChoices.storages, 'PANTRY'),
+      'Rak dapur',
+    );
     expect(PantryChoices.labelOf(PantryChoices.categories, 'XYZ'), 'XYZ');
   });
 }

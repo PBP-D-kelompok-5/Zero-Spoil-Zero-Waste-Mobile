@@ -5,10 +5,11 @@ class PantrySummary {
   const PantrySummary({required this.counts, required this.criticalDays});
 
   factory PantrySummary.fromJson(Map<String, dynamic> json) => PantrySummary(
-        counts: (json['counts'] as Map<String, dynamic>)
-            .map((key, value) => MapEntry(key, value as int)),
-        criticalDays: json['critical_days'] as int,
-      );
+    counts: (json['counts'] as Map<String, dynamic>).map(
+      (key, value) => MapEntry(key, value as int),
+    ),
+    criticalDays: json['critical_days'] as int,
+  );
 
   /// Kunci: FLATLINING, CRITICAL, STABLE, RESURRECTED, dan ACTIVE (tiga yang pertama).
   final Map<String, int> counts;

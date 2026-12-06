@@ -20,18 +20,18 @@ class _Launcher extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        body: Center(
-          child: TextButton(
-            onPressed: () async {
-              final result = await Navigator.of(context).push<PantryItem>(
-                MaterialPageRoute(builder: (_) => PantryItemFormScreen(item: item)),
-              );
-              onResult(result);
-            },
-            child: const Text('buka'),
-          ),
-        ),
-      );
+    body: Center(
+      child: TextButton(
+        onPressed: () async {
+          final result = await Navigator.of(context).push<PantryItem>(
+            MaterialPageRoute(builder: (_) => PantryItemFormScreen(item: item)),
+          );
+          onResult(result);
+        },
+        child: const Text('buka'),
+      ),
+    ),
+  );
 }
 
 Future<FakeDeathClockServer> _openForm(
@@ -42,7 +42,9 @@ Future<FakeDeathClockServer> _openForm(
   useTallScreen(tester);
   final server = FakeDeathClockServer();
   await server.api.login('evan', 'rahasia');
-  final item = editId == null ? null : PantryItem.fromJson(server.item(editId)!);
+  final item = editId == null
+      ? null
+      : PantryItem.fromJson(server.item(editId)!);
   await tester.pumpWidget(
     testApp(server.api, _Launcher(item: item, onResult: onResult ?? (_) {})),
   );
@@ -51,8 +53,11 @@ Future<FakeDeathClockServer> _openForm(
   return server;
 }
 
-Map<dynamic, dynamic> _lastBody(FakeDeathClockServer server, String method, String path) =>
-    jsonDecode(server.requestsTo(method, path).last.body) as Map;
+Map<dynamic, dynamic> _lastBody(
+  FakeDeathClockServer server,
+  String method,
+  String path,
+) => jsonDecode(server.requestsTo(method, path).last.body) as Map;
 
 Future<void> _choose(WidgetTester tester, String fieldKey, String label) async {
   await tester.tap(find.byKey(Key(fieldKey)));
@@ -87,47 +92,61 @@ void main() {
     expect(server.requestsTo('POST', _itemsPath), isEmpty);
   });
 
-  testWidgets('tambah bahan dengan pilihan dan tanggal kedaluwarsa dari kemasan', (tester) async {
-    PantryItem? saved;
-    final server = await _openForm(tester, onResult: (item) => saved = item);
-    expect(find.text('Tambah bahan'), findsWidgets);
+  testWidgets(
+    'tambah bahan dengan pilihan dan tanggal kedaluwarsa dari kemasan',
+    (tester) async {
+      PantryItem? saved;
+      final server = await _openForm(tester, onResult: (item) => saved = item);
+      expect(find.text('Tambah bahan'), findsWidgets);
 
-    await tester.enterText(find.byKey(const Key('dc-form-name')), 'Ayam Fillet');
-    await tester.enterText(find.byKey(const Key('dc-form-quantity')), '3');
-    await _choose(tester, 'dc-form-category', 'Daging & Protein');
-    await _choose(tester, 'dc-form-unit', 'bungkus');
-    await _choose(tester, 'dc-form-storage', 'Freezer');
+      await tester.enterText(
+        find.byKey(const Key('dc-form-name')),
+        'Ayam Fillet',
+      );
+      await tester.enterText(find.byKey(const Key('dc-form-quantity')), '3');
+      await _choose(tester, 'dc-form-category', 'Daging & Protein');
+      await _choose(tester, 'dc-form-unit', 'bungkus');
+      await _choose(tester, 'dc-form-storage', 'Freezer');
 
-    // Matikan perkiraan otomatis: date picker terbuka, pilih tanggal awal (beli + 7 hari).
-    await tester.tap(find.byKey(const Key('dc-form-auto-expiry')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('OK'));
-    await tester.pumpAndSettle();
-    final today = dateOnly(DateTime.now());
-    final expiry = today.add(const Duration(days: 7));
-    expect(find.byKey(const Key('dc-form-expiry-date')), findsOneWidget);
-    expect(find.text(displayDate(expiry)), findsOneWidget);
+      // Matikan perkiraan otomatis: date picker terbuka, pilih tanggal awal (beli + 7 hari).
+      await tester.tap(find.byKey(const Key('dc-form-auto-expiry')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      final today = dateOnly(DateTime.now());
+      final expiry = today.add(const Duration(days: 7));
+      expect(find.byKey(const Key('dc-form-expiry-date')), findsOneWidget);
+      expect(find.text(displayDate(expiry)), findsOneWidget);
 
-    await tester.enterText(find.byKey(const Key('dc-form-notes')), 'rak bawah');
-    await tester.tap(find.byKey(const Key('dc-form-submit')));
-    await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('dc-form-notes')),
+        'rak bawah',
+      );
+      await tester.tap(find.byKey(const Key('dc-form-submit')));
+      await tester.pumpAndSettle();
 
-    expect(_lastBody(server, 'POST', _itemsPath), {
-      'name': 'Ayam Fillet',
-      'category': 'MEAT',
-      'quantity': 3,
-      'unit': 'pack',
-      'storage': 'FREEZER',
-      'purchase_date': apiDate(today),
-      'expiry_date': apiDate(expiry),
-      'notes': 'rak bawah',
-    });
-    expect(saved?.name, 'Ayam Fillet');
-    expect(saved?.expiryIsEstimate, isFalse);
-    expect(find.text('Ayam Fillet ditambahkan ke inventaris.'), findsOneWidget);
-  });
+      expect(_lastBody(server, 'POST', _itemsPath), {
+        'name': 'Ayam Fillet',
+        'category': 'MEAT',
+        'quantity': 3,
+        'unit': 'pack',
+        'storage': 'FREEZER',
+        'purchase_date': apiDate(today),
+        'expiry_date': apiDate(expiry),
+        'notes': 'rak bawah',
+      });
+      expect(saved?.name, 'Ayam Fillet');
+      expect(saved?.expiryIsEstimate, isFalse);
+      expect(
+        find.text('Ayam Fillet ditambahkan ke inventaris.'),
+        findsOneWidget,
+      );
+    },
+  );
 
-  testWidgets('batal memilih tanggal tetap memakai perkiraan otomatis', (tester) async {
+  testWidgets('batal memilih tanggal tetap memakai perkiraan otomatis', (
+    tester,
+  ) async {
     await _openForm(tester);
 
     await tester.tap(find.byKey(const Key('dc-form-auto-expiry')));
@@ -135,12 +154,16 @@ void main() {
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
 
-    final toggle = tester.widget<SwitchListTile>(find.byKey(const Key('dc-form-auto-expiry')));
+    final toggle = tester.widget<SwitchListTile>(
+      find.byKey(const Key('dc-form-auto-expiry')),
+    );
     expect(toggle.value, isTrue);
     expect(find.byKey(const Key('dc-form-expiry-date')), findsNothing);
   });
 
-  testWidgets('error per field dari server tampil di field-nya', (tester) async {
+  testWidgets('error per field dari server tampil di field-nya', (
+    tester,
+  ) async {
     PantryItem? saved;
     final server = await _openForm(tester, onResult: (item) => saved = item);
     server.fieldErrors = {
@@ -156,7 +179,10 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Periksa lagi isian yang ditandai.'), findsOneWidget);
-    expect(find.byKey(const Key('dc-form-submit')), findsOneWidget); // masih di form
+    expect(
+      find.byKey(const Key('dc-form-submit')),
+      findsOneWidget,
+    ); // masih di form
     expect(saved, isNull);
 
     // Setelah diperbaiki, simpan berhasil dan error hilang.
@@ -166,12 +192,19 @@ void main() {
     expect(saved?.name, 'Tahu');
   });
 
-  testWidgets('ubah bahan berperkiraan tetap mengirim kedaluwarsa kosong', (tester) async {
-    final server = await _openForm(tester, editId: 3); // Beras, kedaluwarsa perkiraan
+  testWidgets('ubah bahan berperkiraan tetap mengirim kedaluwarsa kosong', (
+    tester,
+  ) async {
+    final server = await _openForm(
+      tester,
+      editId: 3,
+    ); // Beras, kedaluwarsa perkiraan
 
     expect(find.text('Ubah bahan'), findsOneWidget);
     expect(find.widgetWithText(TextFormField, 'Beras'), findsOneWidget);
-    final toggle = tester.widget<SwitchListTile>(find.byKey(const Key('dc-form-auto-expiry')));
+    final toggle = tester.widget<SwitchListTile>(
+      find.byKey(const Key('dc-form-auto-expiry')),
+    );
     expect(toggle.value, isTrue);
 
     await _choose(tester, 'dc-form-storage', 'Kulkas');

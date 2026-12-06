@@ -137,57 +137,55 @@ class _GrimoireScreenState extends State<GrimoireScreen> {
             child: _isLoading
                 ? const Center(child: CircularProgressIndicator())
                 : _error != null
-                    ? Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(_error!, textAlign: TextAlign.center),
-                              const SizedBox(height: 12),
-                              ElevatedButton(
-                                onPressed: _fetchGuides,
-                                child: const Text('Coba Lagi'),
-                              ),
-                            ],
+                ? Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(_error!, textAlign: TextAlign.center),
+                          const SizedBox(height: 12),
+                          ElevatedButton(
+                            onPressed: _fetchGuides,
+                            child: const Text('Coba Lagi'),
                           ),
-                        ),
-                      )
-                    : _guides.isEmpty
-                        ? RefreshIndicator(
-                            onRefresh: _fetchGuides,
-                            child: ListView(
-                              children: const [
-                                SizedBox(height: 120),
-                                Center(
-                                  child: Text('Belum ada panduan Grimoire.'),
+                        ],
+                      ),
+                    ),
+                  )
+                : _guides.isEmpty
+                ? RefreshIndicator(
+                    onRefresh: _fetchGuides,
+                    child: ListView(
+                      children: const [
+                        SizedBox(height: 120),
+                        Center(child: Text('Belum ada panduan Grimoire.')),
+                      ],
+                    ),
+                  )
+                : RefreshIndicator(
+                    onRefresh: _fetchGuides,
+                    child: ListView.builder(
+                      padding: const EdgeInsets.all(16),
+                      itemCount: _guides.length,
+                      itemBuilder: (context, index) {
+                        final guide = _guides[index];
+                        return GrimoireGuideCard(
+                          guide: guide,
+                          onTap: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => GrimoireDetailScreen(
+                                  guideId: guide.id,
+                                  initialGuide: guide,
                                 ),
-                              ],
-                            ),
-                          )
-                        : RefreshIndicator(
-                            onRefresh: _fetchGuides,
-                            child: ListView.builder(
-                              padding: const EdgeInsets.all(16),
-                              itemCount: _guides.length,
-                              itemBuilder: (context, index) {
-                                final guide = _guides[index];
-                                return GrimoireGuideCard(
-                                  guide: guide,
-                                  onTap: () {
-                                    Navigator.of(context).push(
-                                      MaterialPageRoute(
-                                        builder: (_) => GrimoireDetailScreen(
-                                          guideId: guide.id,
-                                          initialGuide: guide,
-                                        ),
-                                      ),
-                                    );
-                                  },
-                                );
-                              },
-                            ),
-                          ),
+                              ),
+                            );
+                          },
+                        );
+                      },
+                    ),
+                  ),
           ),
         ],
       ),

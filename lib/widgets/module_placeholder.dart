@@ -28,7 +28,8 @@ class ModulePlaceholder extends StatelessWidget {
     final api = context.watch<ApiClient>();
     if (requiresLogin && !api.isLoggedIn) {
       return const LoginRequired(
-        message: 'Data modul ini bersifat pribadi. Masuk dulu untuk melihatnya.',
+        message:
+            'Data modul ini bersifat pribadi. Masuk dulu untuk melihatnya.',
       );
     }
 

@@ -2,10 +2,20 @@ import '../../../theme/app_theme.dart';
 
 /// Status peluruhan bahan, dihitung server dari tanggal kedaluwarsa.
 enum PantryStatus {
-  flatlining('FLATLINING', 'Flatlining', PnTone.blood, 'Olah hari ini atau cek kondisinya'),
+  flatlining(
+    'FLATLINING',
+    'Flatlining',
+    PnTone.blood,
+    'Olah hari ini atau cek kondisinya',
+  ),
   critical('CRITICAL', 'Critical', PnTone.ember, 'Olah dalam 3 hari'),
   stable('STABLE', 'Stable', PnTone.ecto, 'Masih aman disimpan'),
-  resurrected('RESURRECTED', 'Resurrected', PnTone.hex, 'Sudah diolah atau dikonsumsi');
+  resurrected(
+    'RESURRECTED',
+    'Resurrected',
+    PnTone.hex,
+    'Sudah diolah atau dikonsumsi',
+  );
 
   const PantryStatus(this.code, this.label, this.tone, this.hint);
 
@@ -20,9 +30,9 @@ enum PantryStatus {
   final String hint;
 
   static PantryStatus fromCode(String code) => PantryStatus.values.firstWhere(
-        (status) => status.code == code,
-        orElse: () => PantryStatus.stable,
-      );
+    (status) => status.code == code,
+    orElse: () => PantryStatus.stable,
+  );
 }
 
 /// Satu bahan di inventaris, dari `GET /api/death-clock/items/` atau `.../items/<id>/`.
@@ -54,29 +64,29 @@ class PantryItem {
   });
 
   factory PantryItem.fromJson(Map<String, dynamic> json) => PantryItem(
-        id: json['id'] as int,
-        name: json['name'] as String,
-        category: json['category'] as String,
-        categoryLabel: json['category_label'] as String,
-        quantity: json['quantity'] as int,
-        unit: json['unit'] as String,
-        unitLabel: json['unit_label'] as String,
-        storage: json['storage'] as String,
-        storageLabel: json['storage_label'] as String,
-        purchaseDate: DateTime.parse(json['purchase_date'] as String),
-        expiryDate: DateTime.parse(json['expiry_date'] as String),
-        expiryIsEstimate: json['expiry_is_estimate'] as bool,
-        daysLeft: json['days_left'] as int,
-        countdownLabel: json['countdown_label'] as String,
-        status: PantryStatus.fromCode(json['status'] as String),
-        statusLabel: json['status_label'] as String,
-        lifePercent: json['life_percent'] as int,
-        notes: json['notes'] as String? ?? '',
-        isResurrected: json['is_resurrected'] as bool,
-        resurrectedAt: _parseDateTime(json['resurrected_at']),
-        createdAt: _parseDateTime(json['created_at']),
-        updatedAt: _parseDateTime(json['updated_at']),
-      );
+    id: json['id'] as int,
+    name: json['name'] as String,
+    category: json['category'] as String,
+    categoryLabel: json['category_label'] as String,
+    quantity: json['quantity'] as int,
+    unit: json['unit'] as String,
+    unitLabel: json['unit_label'] as String,
+    storage: json['storage'] as String,
+    storageLabel: json['storage_label'] as String,
+    purchaseDate: DateTime.parse(json['purchase_date'] as String),
+    expiryDate: DateTime.parse(json['expiry_date'] as String),
+    expiryIsEstimate: json['expiry_is_estimate'] as bool,
+    daysLeft: json['days_left'] as int,
+    countdownLabel: json['countdown_label'] as String,
+    status: PantryStatus.fromCode(json['status'] as String),
+    statusLabel: json['status_label'] as String,
+    lifePercent: json['life_percent'] as int,
+    notes: json['notes'] as String? ?? '',
+    isResurrected: json['is_resurrected'] as bool,
+    resurrectedAt: _parseDateTime(json['resurrected_at']),
+    createdAt: _parseDateTime(json['created_at']),
+    updatedAt: _parseDateTime(json['updated_at']),
+  );
 
   static List<PantryItem> listFromJson(dynamic data) => (data as List)
       .map((item) => PantryItem.fromJson(item as Map<String, dynamic>))

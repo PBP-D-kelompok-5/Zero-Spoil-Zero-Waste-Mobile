@@ -18,15 +18,15 @@ class PantryItemDraft {
   /// Isi awal form ubah. Tanggal kedaluwarsa hasil perkiraan dibiarkan kosong,
   /// supaya server menghitung ulang bila kategori atau tempat simpan diganti.
   factory PantryItemDraft.fromItem(PantryItem item) => PantryItemDraft(
-        name: item.name,
-        category: item.category,
-        quantity: item.quantity,
-        unit: item.unit,
-        storage: item.storage,
-        purchaseDate: item.purchaseDate,
-        expiryDate: item.expiryIsEstimate ? null : item.expiryDate,
-        notes: item.notes,
-      );
+    name: item.name,
+    category: item.category,
+    quantity: item.quantity,
+    unit: item.unit,
+    storage: item.storage,
+    purchaseDate: item.purchaseDate,
+    expiryDate: item.expiryIsEstimate ? null : item.expiryDate,
+    notes: item.notes,
+  );
 
   String name;
   String category;

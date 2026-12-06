@@ -20,10 +20,7 @@ class GrimoireGuideCard extends StatelessWidget {
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       child: ListTile(
-        leading: Icon(
-          Icons.menu_book_outlined,
-          color: palette.frost,
-        ),
+        leading: Icon(Icons.menu_book_outlined, color: palette.frost),
         title: Text(guide.title),
         subtitle: Text(
           [

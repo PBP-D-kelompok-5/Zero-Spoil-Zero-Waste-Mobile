@@ -5,11 +5,7 @@ import '../models/graveyard_item.dart';
 
 /// Kartu satu catatan limbah pangan ("batu nisan") pada daftar The Graveyard.
 class GraveyardItemCard extends StatelessWidget {
-  const GraveyardItemCard({
-    super.key,
-    required this.item,
-    required this.onTap,
-  });
+  const GraveyardItemCard({super.key, required this.item, required this.onTap});
 
   final GraveyardItem item;
   final VoidCallback onTap;
@@ -51,7 +47,10 @@ class GraveyardItemCard extends StatelessWidget {
                   ),
                   const SizedBox(width: 8),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
                     decoration: BoxDecoration(
                       color: palette.blood.withValues(alpha: 0.14),
                       borderRadius: BorderRadius.circular(4),

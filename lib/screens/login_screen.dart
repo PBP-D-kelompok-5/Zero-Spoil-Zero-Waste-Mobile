@@ -38,9 +38,10 @@ class _LoginScreenState extends State<LoginScreen> {
       _error = null;
     });
     try {
-      final user = await context
-          .read<ApiClient>()
-          .login(_username.text.trim(), _password.text);
+      final user = await context.read<ApiClient>().login(
+        _username.text.trim(),
+        _password.text,
+      );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Selamat datang kembali, ${user.username}!')),
@@ -71,9 +72,9 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _openRegister() async {
-    final username = await Navigator.of(context).push<String>(
-      MaterialPageRoute(builder: (_) => const RegisterScreen()),
-    );
+    final username = await Navigator.of(
+      context,
+    ).push<String>(MaterialPageRoute(builder: (_) => const RegisterScreen()));
     if (username != null && mounted) {
       _username.text = username;
       _password.clear();
@@ -96,7 +97,11 @@ class _LoginScreenState extends State<LoginScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Icon(Icons.hourglass_bottom, size: 56, color: theme.colorScheme.primary),
+                    Icon(
+                      Icons.hourglass_bottom,
+                      size: 56,
+                      color: theme.colorScheme.primary,
+                    ),
                     const SizedBox(height: 12),
                     Text(
                       'Pantry Necromancer',
@@ -118,7 +123,8 @@ class _LoginScreenState extends State<LoginScreen> {
                       decoration: const InputDecoration(labelText: 'Username'),
                       textInputAction: TextInputAction.next,
                       autofillHints: const [AutofillHints.username],
-                      validator: (value) => (value == null || value.trim().isEmpty)
+                      validator: (value) =>
+                          (value == null || value.trim().isEmpty)
                           ? 'Username wajib diisi.'
                           : null,
                     ),
@@ -130,8 +136,12 @@ class _LoginScreenState extends State<LoginScreen> {
                       decoration: InputDecoration(
                         labelText: 'Password',
                         suffixIcon: IconButton(
-                          tooltip: _obscure ? 'Tampilkan password' : 'Sembunyikan password',
-                          icon: Icon(_obscure ? Icons.visibility : Icons.visibility_off),
+                          tooltip: _obscure
+                              ? 'Tampilkan password'
+                              : 'Sembunyikan password',
+                          icon: Icon(
+                            _obscure ? Icons.visibility : Icons.visibility_off,
+                          ),
                           onPressed: () => setState(() => _obscure = !_obscure),
                         ),
                       ),

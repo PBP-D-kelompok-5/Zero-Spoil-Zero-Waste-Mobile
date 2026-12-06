@@ -17,7 +17,9 @@ Future<FakeDeathClockServer> _openDetail(WidgetTester tester) async {
   final server = FakeDeathClockServer();
   await server.api.login('evan', 'rahasia');
   final item = PantryItem.fromJson(server.item(2)!);
-  await tester.pumpWidget(testApp(server.api, PantryItemDetailScreen(item: item)));
+  await tester.pumpWidget(
+    testApp(server.api, PantryItemDetailScreen(item: item)),
+  );
   await tester.pumpAndSettle();
   return server;
 }
@@ -26,9 +28,9 @@ String _quantityText(WidgetTester tester) =>
     tester.widget<Text>(find.byKey(const Key('dc-qty-value'))).data!;
 
 Finder _resurrectButton(String label) => find.descendant(
-      of: find.byKey(const Key('dc-detail-resurrect')),
-      matching: find.text(label),
-    );
+  of: find.byKey(const Key('dc-detail-resurrect')),
+  matching: find.text(label),
+);
 
 void main() {
   setUpAll(() => AppTheme.googleFontsEnabled = false);
@@ -47,7 +49,9 @@ void main() {
     expect(_quantityText(tester), '2 liter');
   });
 
-  testWidgets('jumlah berubah seketika dan request dikirim satu per satu', (tester) async {
+  testWidgets('jumlah berubah seketika dan request dikirim satu per satu', (
+    tester,
+  ) async {
     final server = await _openDetail(tester);
     server.holdQuantity = Completer<void>();
 
@@ -77,19 +81,27 @@ void main() {
     expect(_quantityText(tester), '4 liter');
   });
 
-  testWidgets('jumlah dikembalikan ke data server bila request gagal', (tester) async {
+  testWidgets('jumlah dikembalikan ke data server bila request gagal', (
+    tester,
+  ) async {
     final server = await _openDetail(tester);
     server.failures['POST $_quantityPath'] = 429;
     server.holdQuantity = Completer<void>();
 
     await tester.tap(find.byKey(const Key('dc-qty-plus')));
     await tester.pump();
-    expect(_quantityText(tester), '3 liter'); // tampil dulu, server belum menjawab
+    expect(
+      _quantityText(tester),
+      '3 liter',
+    ); // tampil dulu, server belum menjawab
 
     server.holdQuantity!.complete();
     await tester.pumpAndSettle();
     expect(_quantityText(tester), '2 liter');
-    expect(find.text('Terlalu banyak permintaan. Tunggu sebentar lalu coba lagi.'), findsOneWidget);
+    expect(
+      find.text('Terlalu banyak permintaan. Tunggu sebentar lalu coba lagi.'),
+      findsOneWidget,
+    );
     expect(server.item(2)!['quantity'], 2);
   });
 
@@ -98,10 +110,14 @@ void main() {
     final server = FakeDeathClockServer();
     await server.api.login('evan', 'rahasia');
     final kaldu = PantryItem.fromJson(server.item(4)!); // 1 buah
-    await tester.pumpWidget(testApp(server.api, PantryItemDetailScreen(item: kaldu)));
+    await tester.pumpWidget(
+      testApp(server.api, PantryItemDetailScreen(item: kaldu)),
+    );
     await tester.pumpAndSettle();
 
-    final minus = tester.widget<IconButton>(find.byKey(const Key('dc-qty-minus')));
+    final minus = tester.widget<IconButton>(
+      find.byKey(const Key('dc-qty-minus')),
+    );
     expect(minus.onPressed, isNull);
   });
 
@@ -110,23 +126,34 @@ void main() {
 
     await tester.tap(find.byKey(const Key('dc-detail-resurrect')));
     await tester.pumpAndSettle();
-    expect(server.requestsTo('POST', '/api/death-clock/items/2/resurrect/'), hasLength(1));
+    expect(
+      server.requestsTo('POST', '/api/death-clock/items/2/resurrect/'),
+      hasLength(1),
+    );
     expect(server.item(2)!['resurrected_at'], isNotNull);
     expect(find.text('RESURRECTED'), findsOneWidget);
     expect(find.text('Diolah pada'), findsOneWidget);
     expect(_resurrectButton('Kembalikan ke inventaris'), findsOneWidget);
-    expect(find.text('Susu UHT sudah diolah. Satu bahan selamat!'), findsOneWidget);
+    expect(
+      find.text('Susu UHT sudah diolah. Satu bahan selamat!'),
+      findsOneWidget,
+    );
 
     await tester.tap(find.byKey(const Key('dc-detail-resurrect')));
     await tester.pumpAndSettle();
-    expect(server.requestsTo('POST', '/api/death-clock/items/2/revive/'), hasLength(1));
+    expect(
+      server.requestsTo('POST', '/api/death-clock/items/2/revive/'),
+      hasLength(1),
+    );
     expect(server.item(2)!['resurrected_at'], isNull);
     expect(find.text('RESURRECTED'), findsNothing);
     expect(_resurrectButton('Sudah diolah'), findsOneWidget);
     expect(find.text('Susu UHT kembali ke inventaris.'), findsOneWidget);
   });
 
-  testWidgets('ubah bahan lewat form, lalu detail menampilkan data baru', (tester) async {
+  testWidgets('ubah bahan lewat form, lalu detail menampilkan data baru', (
+    tester,
+  ) async {
     final server = await _openDetail(tester);
 
     await tester.tap(find.byKey(const Key('dc-detail-edit')));

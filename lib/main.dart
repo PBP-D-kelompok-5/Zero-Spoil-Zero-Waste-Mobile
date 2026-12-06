@@ -57,13 +57,13 @@ class _StartupGateState extends State<StartupGate> {
       future: _restore,
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
-          return const Scaffold(body: Center(child: CircularProgressIndicator()));
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
         }
         // Hanya dibaca sekali saat start; perpindahan setelah login/logout diatur Navigator.
         final api = Provider.of<ApiClient>(context, listen: false);
-        return api.isLoggedIn
-            ? const HomeShell()
-            : const LoginScreen();
+        return api.isLoggedIn ? const HomeShell() : const LoginScreen();
       },
     );
   }

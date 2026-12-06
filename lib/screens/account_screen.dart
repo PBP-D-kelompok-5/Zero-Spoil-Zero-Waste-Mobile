@@ -38,8 +38,13 @@ class AccountScreen extends StatelessWidget {
       children: [
         ListTile(
           leading: const Icon(Icons.account_circle, size: 40),
-          title: Text(user?.username ?? 'Tamu', style: theme.textTheme.titleLarge),
-          subtitle: Text(user == null ? 'Belum masuk' : 'Masuk dengan akun situs web'),
+          title: Text(
+            user?.username ?? 'Tamu',
+            style: theme.textTheme.titleLarge,
+          ),
+          subtitle: Text(
+            user == null ? 'Belum masuk' : 'Masuk dengan akun situs web',
+          ),
         ),
         const SizedBox(height: 16),
         if (user == null)

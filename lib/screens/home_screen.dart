@@ -37,8 +37,15 @@ class HomeScreen extends StatelessWidget {
               side: BorderSide(color: palette.tone(module.tone), width: 1.5),
             ),
             child: ListTile(
-              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              leading: Icon(module.icon, color: palette.tone(module.tone), size: 32),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 8,
+              ),
+              leading: Icon(
+                module.icon,
+                color: palette.tone(module.tone),
+                size: 32,
+              ),
               title: Text(module.title, style: theme.textTheme.titleMedium),
               subtitle: Text(module.description),
               trailing: const Icon(Icons.chevron_right),

@@ -9,6 +9,8 @@ class AppConfig {
   static const String pwsUrl =
       'https://michael-evan51-pantry-necromancer.pws.cs.ui.ac.id';
 
-  static const String baseUrl =
-      String.fromEnvironment('BASE_URL', defaultValue: pwsUrl);
+  static const String baseUrl = String.fromEnvironment(
+    'BASE_URL',
+    defaultValue: pwsUrl,
+  );
 }

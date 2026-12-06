@@ -23,25 +23,25 @@ class GraveyardItem {
   });
 
   factory GraveyardItem.fromJson(Map<String, dynamic> json) => GraveyardItem(
-        id: _parseInt(json['id']),
-        name: (json['name'] as String?) ?? '',
-        category: (json['category'] as String?) ?? 'OTHER',
-        categoryLabel: (json['category_label'] as String?) ?? 'Lainnya',
-        reason: (json['reason'] as String?) ?? 'EXPIRED',
-        reasonLabel: (json['reason_label'] as String?) ?? '',
-        notes: (json['notes'] as String?) ?? '',
-        expiryDate: json['expiry_date'] as String?,
-        disposedAt: json['disposed_at'] as String?,
-        quantity: _parseInt(json['quantity'], fallback: 1),
-        unit: (json['unit'] as String?) ?? 'pcs',
-        unitLabel: (json['unit_label'] as String?) ?? 'buah',
-        weightG: _parseDouble(json['weight_g']),
-        effectiveWeightKg: _parseDouble(json['effective_weight_kg']),
-        estimatedLoss: _parseDouble(json['estimated_loss']),
-        estimatedCarbonKg: _parseDouble(json['estimated_carbon_kg']),
-        createdAt: json['created_at'] as String?,
-        updatedAt: json['updated_at'] as String?,
-      );
+    id: _parseInt(json['id']),
+    name: (json['name'] as String?) ?? '',
+    category: (json['category'] as String?) ?? 'OTHER',
+    categoryLabel: (json['category_label'] as String?) ?? 'Lainnya',
+    reason: (json['reason'] as String?) ?? 'EXPIRED',
+    reasonLabel: (json['reason_label'] as String?) ?? '',
+    notes: (json['notes'] as String?) ?? '',
+    expiryDate: json['expiry_date'] as String?,
+    disposedAt: json['disposed_at'] as String?,
+    quantity: _parseInt(json['quantity'], fallback: 1),
+    unit: (json['unit'] as String?) ?? 'pcs',
+    unitLabel: (json['unit_label'] as String?) ?? 'buah',
+    weightG: _parseDouble(json['weight_g']),
+    effectiveWeightKg: _parseDouble(json['effective_weight_kg']),
+    estimatedLoss: _parseDouble(json['estimated_loss']),
+    estimatedCarbonKg: _parseDouble(json['estimated_carbon_kg']),
+    createdAt: json['created_at'] as String?,
+    updatedAt: json['updated_at'] as String?,
+  );
 
   final int id;
   final String name;
@@ -63,25 +63,25 @@ class GraveyardItem {
   final String? updatedAt;
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'name': name,
-        'category': category,
-        'category_label': categoryLabel,
-        'reason': reason,
-        'reason_label': reasonLabel,
-        'notes': notes,
-        'expiry_date': expiryDate,
-        'disposed_at': disposedAt,
-        'quantity': quantity,
-        'unit': unit,
-        'unit_label': unitLabel,
-        'weight_g': weightG,
-        'effective_weight_kg': effectiveWeightKg,
-        'estimated_loss': estimatedLoss,
-        'estimated_carbon_kg': estimatedCarbonKg,
-        'created_at': createdAt,
-        'updated_at': updatedAt,
-      };
+    'id': id,
+    'name': name,
+    'category': category,
+    'category_label': categoryLabel,
+    'reason': reason,
+    'reason_label': reasonLabel,
+    'notes': notes,
+    'expiry_date': expiryDate,
+    'disposed_at': disposedAt,
+    'quantity': quantity,
+    'unit': unit,
+    'unit_label': unitLabel,
+    'weight_g': weightG,
+    'effective_weight_kg': effectiveWeightKg,
+    'estimated_loss': estimatedLoss,
+    'estimated_carbon_kg': estimatedCarbonKg,
+    'created_at': createdAt,
+    'updated_at': updatedAt,
+  };
 
   static int _parseInt(dynamic value, {int fallback = 0}) {
     if (value is int) return value;

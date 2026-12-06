@@ -70,76 +70,74 @@ class _GrimoireDetailScreenState extends State<GrimoireDetailScreen> {
       body: _isLoading && guide == null
           ? const Center(child: CircularProgressIndicator())
           : _error != null && guide == null
-              ? Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
+          ? Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(_error!),
+                  const SizedBox(height: 12),
+                  ElevatedButton(
+                    onPressed: _fetchDetail,
+                    child: const Text('Coba Lagi'),
+                  ),
+                ],
+              ),
+            )
+          : RefreshIndicator(
+              onRefresh: _fetchDetail,
+              child: ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
                     children: [
-                      Text(_error!),
-                      const SizedBox(height: 12),
-                      ElevatedButton(
-                        onPressed: _fetchDetail,
-                        child: const Text('Coba Lagi'),
-                      ),
+                      if (guide!.categoryLabel.isNotEmpty)
+                        Chip(
+                          label: Text(guide.categoryLabel),
+                          backgroundColor: palette.hex.withValues(alpha: 0.15),
+                        ),
+                      if (guide.preservationMethod.isNotEmpty)
+                        Chip(
+                          label: Text(guide.preservationMethod),
+                          backgroundColor: palette.ecto.withValues(alpha: 0.15),
+                        ),
                     ],
                   ),
-                )
-              : RefreshIndicator(
-                  onRefresh: _fetchDetail,
-                  child: ListView(
-                    padding: const EdgeInsets.all(16),
-                    children: [
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 4,
-                        children: [
-                          if (guide!.categoryLabel.isNotEmpty)
-                            Chip(
-                              label: Text(guide.categoryLabel),
-                              backgroundColor:
-                                  palette.hex.withValues(alpha: 0.15),
-                            ),
-                          if (guide.preservationMethod.isNotEmpty)
-                            Chip(
-                              label: Text(guide.preservationMethod),
-                              backgroundColor:
-                                  palette.ecto.withValues(alpha: 0.15),
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        guide.title,
-                        style: Theme.of(context).textTheme.headlineSmall,
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Oleh @${guide.author} • ${guide.totalUpvotes} upvotes',
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                      const Divider(height: 24),
-                      _InfoSection(
-                        title: 'Panduan Pengawetan',
-                        content: guide.content,
-                        accent: palette.ecto,
-                      ),
-                      _InfoSection(
-                        title: 'Indikator Bau (Smell Test)',
-                        content: guide.smellIndicator,
-                        accent: palette.ember,
-                      ),
-                      _InfoSection(
-                        title: 'Indikator Tekstur',
-                        content: guide.textureIndicator,
-                        accent: palette.frost,
-                      ),
-                      _InfoSection(
-                        title: 'Indikator Visual',
-                        content: guide.visualIndicator,
-                        accent: palette.blood,
-                      ),
-                    ],
+                  const SizedBox(height: 8),
+                  Text(
+                    guide.title,
+                    style: Theme.of(context).textTheme.headlineSmall,
                   ),
-                ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Oleh @${guide.author} • ${guide.totalUpvotes} upvotes',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                  const Divider(height: 24),
+                  _InfoSection(
+                    title: 'Panduan Pengawetan',
+                    content: guide.content,
+                    accent: palette.ecto,
+                  ),
+                  _InfoSection(
+                    title: 'Indikator Bau (Smell Test)',
+                    content: guide.smellIndicator,
+                    accent: palette.ember,
+                  ),
+                  _InfoSection(
+                    title: 'Indikator Tekstur',
+                    content: guide.textureIndicator,
+                    accent: palette.frost,
+                  ),
+                  _InfoSection(
+                    title: 'Indikator Visual',
+                    content: guide.visualIndicator,
+                    accent: palette.blood,
+                  ),
+                ],
+              ),
+            ),
     );
   }
 }
@@ -167,9 +165,7 @@ class _InfoSection extends StatelessWidget {
           children: [
             Text(
               title,
-              style: Theme.of(context)
-                  .textTheme
-                  .titleSmall
+              style: Theme.of(context).textTheme.titleSmall
                   ?.copyWith(color: accent, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 6),
