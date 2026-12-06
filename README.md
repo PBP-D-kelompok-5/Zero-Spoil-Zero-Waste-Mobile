@@ -93,12 +93,36 @@ Base URL: `https://michael-evan51-pantry-necromancer.pws.cs.ui.ac.id`
 | Auth | `GET /api/auth/me/` | Status login saat ini |
 | Auth | `GET /api/auth/csrf/` | Token CSRF untuk request tulis |
 | Death Clock | `GET/POST /api/death-clock/items/`, `GET/PUT/PATCH/DELETE /api/death-clock/items/{id}/`, `POST .../items/{id}/resurrect/`, `.../revive/`, `.../quantity/`, `GET /api/death-clock/summary/`, `POST /api/death-clock/demo-data/` | Inventaris bahan pribadi: daftar, detail, tambah, ubah, hapus, tandai sudah diolah, ubah jumlah, ringkasan status, data contoh |
-| Recipe Alchemist | `GET /api/recipes/?scope=mine\|community`, `GET /api/recipes/{id}/` | Daftar dan detail resep |
+| Recipe Alchemist | `GET/POST /api/recipes/?scope=mine\|community`, `GET/PUT/PATCH/DELETE /api/recipes/{id}/`, `GET /api/recipes/search/`, `POST /api/recipes/save/` | Resep pribadi dan komunitas: daftar, detail, tulis, ubah, hapus; cari resep dari bahan lewat Spoonacular; simpan hasil pencarian ke koleksi |
 | Dead Drop | `GET /api/dead-drop/listings/?status=`, `GET /api/dead-drop/listings/{id}/` | Daftar dan detail listing |
 | Graveyard | `GET /api/graveyard/items/`, `GET /api/graveyard/items/{id}/` | Riwayat dan detail catatan limbah |
 | Grimoire | `GET /api/grimoire/guides/`, `GET /api/grimoire/guides/{id}/` | Daftar dan detail panduan |
 
 Endpoint tambah, ubah, hapus, dan aksi khusus setiap modul ditambahkan untuk pengumpulan akhir.
+
+#### Recipe Alchemist di aplikasi
+
+Modul ini punya tiga tab (`lib/modules/recipe_alchemist/`):
+
+| Tab | Isi | Tamu |
+|---|---|---|
+| **Cari** | Cari resep dari bahan, dengan filter waktu masak dan diet. Hasilnya resep Spoonacular dan resep yang cocok di koleksi atau komunitas. Bisa ikut memakai bahan aktif dari Death Clock | boleh mencari; menyimpan resep meminta masuk |
+| **Koleksi Saya** | Resep milik sendiri: tulis, ubah, hapus, catatan pribadi, dan atur apakah dibagikan ke komunitas | diminta masuk |
+| **Komunitas** | Resep yang dibagikan pengguna lain | boleh membaca |
+
+Alur pencarian:
+
+1. Flutter memanggil `GET /api/recipes/search/` dengan bahan dan filter sebagai query.
+2. Django meminta data ke **Spoonacular** dan mencari di database resep (milik sendiri dan publik).
+   API key Spoonacular hanya ada di server, tidak pernah ada di APK.
+3. Django membalas satu objek JSON: `results` (Spoonacular), `local_results`, `error`, dan `saved_ids`.
+   Bila Spoonacular gagal (mis. kuota habis), `error` berisi pesannya dan `local_results` tetap tampil.
+4. Menekan **Simpan** mengirim `POST /api/recipes/save/`. Resep itu masuk ke tabel yang sama dengan
+   situs web, jadi langsung muncul di Koleksi Saya pada aplikasi dan situs.
+
+Contoh isi lengkap tiap endpoint ada di bagian "Endpoint Recipe Alchemist" pada
+[`docs/API_MOBILE.md`](https://github.com/PBP-D-kelompok-5/Zero-Spoil-Zero-Waste/blob/main/docs/API_MOBILE.md).
+Tes modul: `flutter test test/modules/recipe_alchemist/`.
 
 ## 🗂️ Struktur Proyek
 
