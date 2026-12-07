@@ -3,21 +3,29 @@ import 'package:provider/provider.dart';
 
 import '../../core/api_client.dart';
 import '../../theme/app_theme.dart';
+import 'graveyard_form_screen.dart';
+import 'graveyard_service.dart';
 import 'models/graveyard_item.dart';
+import 'widgets/reaper_delete_dialog.dart';
 
 /// Halaman detail satu catatan bahan makanan yang berakhir di The Graveyard.
 ///
 /// Mengambil data terbaru dari `GET /api/graveyard/items/<id>/` sambil tetap
-/// menampilkan [initialItem] bila dikirim dari halaman daftar.
+/// menampilkan [initialItem] bila dikirim dari halaman daftar, serta mendukung
+/// aksi Edit (`PUT`) dan Hapus (`DELETE`) dengan konfirmasi Sang Maut.
 class GraveyardDetailScreen extends StatefulWidget {
   const GraveyardDetailScreen({
     super.key,
     required this.itemId,
     this.initialItem,
+    this.onUpdated,
+    this.onDeleted,
   });
 
   final int itemId;
   final GraveyardItem? initialItem;
+  final ValueChanged<GraveyardItem>? onUpdated;
+  final ValueChanged<int>? onDeleted;
 
   @override
   State<GraveyardDetailScreen> createState() => _GraveyardDetailScreenState();
@@ -26,7 +34,11 @@ class GraveyardDetailScreen extends StatefulWidget {
 class _GraveyardDetailScreenState extends State<GraveyardDetailScreen> {
   GraveyardItem? _item;
   bool _loading = false;
+  bool _busy = false;
   String? _error;
+
+  GraveyardService get _service =>
+      GraveyardService(context.read<ApiClient>());
 
   @override
   void initState() {
@@ -43,27 +55,68 @@ class _GraveyardDetailScreenState extends State<GraveyardDetailScreen> {
     });
 
     try {
-      final data = await context
-          .read<ApiClient>()
-          .get('/api/graveyard/items/${widget.itemId}/');
-      if (!mounted) return;
-      if (data is Map<String, dynamic>) {
-        setState(() {
-          _item = GraveyardItem.fromJson(data);
-          _loading = false;
-        });
-      } else {
-        setState(() {
-          _error = 'Format respons detail tidak dikenali.';
-          _loading = false;
-        });
-      }
-    } on ApiException catch (e) {
+      final fetched = await _service.fetchItem(widget.itemId);
       if (!mounted) return;
       setState(() {
-        _error = e.message;
+        _item = fetched;
         _loading = false;
       });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _error = graveyardErrorText(error);
+        _loading = false;
+      });
+    }
+  }
+
+  Future<void> _edit() async {
+    final current = _item;
+    if (current == null || _busy) return;
+    final updated = await Navigator.of(context).push<GraveyardItem>(
+      MaterialPageRoute<GraveyardItem>(
+        builder: (_) => GraveyardFormScreen(item: current),
+      ),
+    );
+    if (updated == null || !mounted) return;
+    setState(() => _item = updated);
+    widget.onUpdated?.call(updated);
+  }
+
+  Future<void> _delete() async {
+    final current = _item;
+    if (current == null || _busy) return;
+    final confirmed = await showReaperDeleteDialog(
+      context,
+      itemName: current.name,
+    );
+    if (!confirmed || !mounted) return;
+
+    final service = _service;
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+    setState(() => _busy = true);
+    try {
+      await service.deleteItem(current.id);
+      widget.onDeleted?.call(current.id);
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              'Arwah "${current.name}" telah dilenyapkan dari Graveyard.',
+            ),
+          ),
+        );
+      navigator.pop(true);
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _busy = false);
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(content: Text(graveyardErrorText(error))),
+        );
     }
   }
 
@@ -78,7 +131,19 @@ class _GraveyardDetailScreenState extends State<GraveyardDetailScreen> {
         title: Text(item?.name ?? 'Detail Batu Nisan'),
         actions: [
           IconButton(
-            onPressed: _loading ? null : _fetchDetail,
+            key: const Key('graveyard-detail-edit'),
+            onPressed: (_busy || item == null) ? null : _edit,
+            icon: const Icon(Icons.edit_outlined),
+            tooltip: 'Ubah catatan',
+          ),
+          IconButton(
+            key: const Key('graveyard-detail-delete'),
+            onPressed: (_busy || item == null) ? null : _delete,
+            icon: const Icon(Icons.delete_outline),
+            tooltip: 'Hapus catatan',
+          ),
+          IconButton(
+            onPressed: (_loading || _busy) ? null : _fetchDetail,
             icon: const Icon(Icons.refresh),
             tooltip: 'Muat ulang',
           ),
