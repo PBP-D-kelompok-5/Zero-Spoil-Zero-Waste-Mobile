@@ -59,6 +59,10 @@ class GraveyardController extends ChangeNotifier {
       _dateFrom != null ||
       _dateTo != null;
 
+  int get activeAdvancedFilterCount =>
+      (_selectedReason.isNotEmpty ? 1 : 0) +
+      (_dateFrom != null || _dateTo != null ? 1 : 0);
+
   @override
   void dispose() {
     _disposed = true;
@@ -151,6 +155,26 @@ class GraveyardController extends ChangeNotifier {
   void setDateRange(DateTime? from, DateTime? to) {
     _dateFrom = from;
     _dateTo = to;
+    unawaited(fetchItems());
+  }
+
+  void applyAdvancedFilters({
+    required String reason,
+    DateTime? dateFrom,
+    DateTime? dateTo,
+  }) {
+    var normalizedFrom = dateFrom;
+    var normalizedTo = dateTo;
+    if (normalizedFrom != null &&
+        normalizedTo != null &&
+        normalizedFrom.isAfter(normalizedTo)) {
+      final tmp = normalizedFrom;
+      normalizedFrom = normalizedTo;
+      normalizedTo = tmp;
+    }
+    _selectedReason = reason;
+    _dateFrom = normalizedFrom;
+    _dateTo = normalizedTo;
     unawaited(fetchItems());
   }
 

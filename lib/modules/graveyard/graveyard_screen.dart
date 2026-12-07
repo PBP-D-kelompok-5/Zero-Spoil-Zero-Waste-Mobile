@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -8,6 +10,7 @@ import 'graveyard_controller.dart';
 import 'graveyard_detail_screen.dart';
 import 'graveyard_form_screen.dart';
 import 'graveyard_service.dart';
+import 'models/graveyard_choices.dart';
 import 'models/graveyard_item.dart';
 import 'widgets/graveyard_item_card.dart';
 import 'widgets/graveyard_summary_card.dart';
@@ -51,9 +54,11 @@ class _GraveyardView extends StatefulWidget {
 
 class _GraveyardViewState extends State<_GraveyardView> {
   final TextEditingController _searchController = TextEditingController();
+  Timer? _searchDebounce;
 
   @override
   void dispose() {
+    _searchDebounce?.cancel();
     _searchController.dispose();
     super.dispose();
   }
@@ -117,8 +122,217 @@ class _GraveyardViewState extends State<_GraveyardView> {
   }
 
   void _resetFilters(GraveyardController controller) {
+    _searchDebounce?.cancel();
     _searchController.clear();
     controller.resetFilters();
+  }
+
+  Future<void> _showAdvancedFilterSheet(
+    BuildContext context,
+    GraveyardController controller,
+  ) async {
+    var draftReason = controller.selectedReason;
+    var draftFrom = controller.dateFrom;
+    var draftTo = controller.dateTo;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheetContext) {
+        return StatefulBuilder(
+          builder: (modalContext, setModalState) {
+            final today = graveyardDateOnly(DateTime.now());
+            final theme = Theme.of(modalContext);
+            final palette = PnPalette.of(modalContext);
+
+            Future<void> pickFrom() async {
+              final picked = await showDatePicker(
+                context: modalContext,
+                initialDate: draftFrom ?? today,
+                firstDate: DateTime(2000),
+                lastDate: today,
+                helpText: 'Dibuang sejak',
+              );
+              if (picked != null) {
+                setModalState(() => draftFrom = graveyardDateOnly(picked));
+              }
+            }
+
+            Future<void> pickTo() async {
+              final picked = await showDatePicker(
+                context: modalContext,
+                initialDate: draftTo ?? today,
+                firstDate: DateTime(2000),
+                lastDate: today,
+                helpText: 'Sampai tanggal',
+              );
+              if (picked != null) {
+                setModalState(() => draftTo = graveyardDateOnly(picked));
+              }
+            }
+
+            return SafeArea(
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                  16,
+                  16,
+                  16,
+                  16 + MediaQuery.viewInsetsOf(modalContext).bottom,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      'Filter Lanjutan',
+                      style: theme.textTheme.titleLarge,
+                    ),
+                    const SizedBox(height: 16),
+                    DropdownButtonFormField<String>(
+                      key: const Key('graveyard-filter-reason'),
+                      initialValue: draftReason,
+                      isExpanded: true,
+                      decoration: const InputDecoration(
+                        labelText: 'Alasan pembuangan',
+                      ),
+                      items: [
+                        const DropdownMenuItem<String>(
+                          value: '',
+                          child: Text('Semua Alasan'),
+                        ),
+                        for (final choice in GraveyardChoices.reasons)
+                          DropdownMenuItem<String>(
+                            value: choice.code,
+                            child: Text(
+                              choice.label,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                      ],
+                      onChanged: (value) {
+                        if (value != null) {
+                          setModalState(() => draftReason = value);
+                        }
+                      },
+                    ),
+                    const SizedBox(height: 14),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: InkWell(
+                            key: const Key('graveyard-filter-date-from'),
+                            onTap: pickFrom,
+                            borderRadius: BorderRadius.circular(4),
+                            child: InputDecorator(
+                              decoration: InputDecoration(
+                                labelText: 'Dibuang sejak',
+                                suffixIcon: draftFrom == null
+                                    ? const Icon(
+                                        Icons.calendar_today_outlined,
+                                        size: 18,
+                                      )
+                                    : IconButton(
+                                        onPressed: () =>
+                                            setModalState(() => draftFrom = null),
+                                        icon: const Icon(Icons.clear, size: 18),
+                                      ),
+                              ),
+                              child: Text(
+                                draftFrom == null
+                                    ? 'Semua'
+                                    : formatGraveyardDate(
+                                        formatIsoDate(draftFrom!),
+                                      ),
+                                style: draftFrom == null
+                                    ? theme.textTheme.bodyMedium
+                                        ?.copyWith(color: palette.muted)
+                                    : theme.textTheme.bodyMedium,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: InkWell(
+                            key: const Key('graveyard-filter-date-to'),
+                            onTap: pickTo,
+                            borderRadius: BorderRadius.circular(4),
+                            child: InputDecorator(
+                              decoration: InputDecoration(
+                                labelText: 'Sampai',
+                                suffixIcon: draftTo == null
+                                    ? const Icon(
+                                        Icons.calendar_today_outlined,
+                                        size: 18,
+                                      )
+                                    : IconButton(
+                                        onPressed: () =>
+                                            setModalState(() => draftTo = null),
+                                        icon: const Icon(Icons.clear, size: 18),
+                                      ),
+                              ),
+                              child: Text(
+                                draftTo == null
+                                    ? 'Semua'
+                                    : formatGraveyardDate(
+                                        formatIsoDate(draftTo!),
+                                      ),
+                                style: draftTo == null
+                                    ? theme.textTheme.bodyMedium
+                                        ?.copyWith(color: palette.muted)
+                                    : theme.textTheme.bodyMedium,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 20),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton(
+                            key: const Key('graveyard-filter-sheet-reset'),
+                            onPressed: () {
+                              controller.applyAdvancedFilters(
+                                reason: '',
+                                dateFrom: null,
+                                dateTo: null,
+                              );
+                              Navigator.of(modalContext).pop();
+                            },
+                            child: const Text('Reset'),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: FilledButton(
+                            key: const Key('graveyard-filter-sheet-apply'),
+                            style: FilledButton.styleFrom(
+                              backgroundColor: palette.blood,
+                              foregroundColor: theme.colorScheme.onError,
+                            ),
+                            onPressed: () {
+                              controller.applyAdvancedFilters(
+                                reason: draftReason,
+                                dateFrom: draftFrom,
+                                dateTo: draftTo,
+                              );
+                              Navigator.of(modalContext).pop();
+                            },
+                            child: const Text('Terapkan'),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
   }
 
   @override
@@ -152,45 +366,97 @@ class _GraveyardViewState extends State<_GraveyardView> {
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
             child: Column(
               children: [
-                TextField(
-                  key: const Key('graveyard-search'),
-                  controller: _searchController,
-                  textInputAction: TextInputAction.search,
-                  onSubmitted: controller.setSearchQuery,
-                  onChanged: (_) => setState(() {}),
-                  decoration: InputDecoration(
-                    hintText: 'Cari nama bahan atau catatan...',
-                    prefixIcon: const Icon(Icons.search),
-                    suffixIcon: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (_searchController.text.isNotEmpty)
-                          IconButton(
-                            onPressed: () {
-                              _searchController.clear();
-                              controller.setSearchQuery('');
-                              setState(() {});
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        key: const Key('graveyard-search'),
+                        controller: _searchController,
+                        textInputAction: TextInputAction.search,
+                        onSubmitted: (value) {
+                          _searchDebounce?.cancel();
+                          controller.setSearchQuery(value);
+                        },
+                        onChanged: (value) {
+                          _searchDebounce?.cancel();
+                          setState(() {});
+                          _searchDebounce = Timer(
+                            const Duration(milliseconds: 300),
+                            () {
+                              if (mounted) controller.setSearchQuery(value);
                             },
-                            icon: const Icon(Icons.clear),
-                            tooltip: 'Bersihkan pencarian',
+                          );
+                        },
+                        decoration: InputDecoration(
+                          hintText: 'Cari nama bahan atau catatan...',
+                          prefixIcon: const Icon(Icons.search),
+                          suffixIcon: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (_searchController.text.isNotEmpty)
+                                IconButton(
+                                  onPressed: () {
+                                    _searchDebounce?.cancel();
+                                    _searchController.clear();
+                                    controller.setSearchQuery('');
+                                    setState(() {});
+                                  },
+                                  icon: const Icon(Icons.clear),
+                                  tooltip: 'Bersihkan pencarian',
+                                ),
+                              IconButton(
+                                key: const Key('graveyard-search-submit'),
+                                onPressed: () {
+                                  _searchDebounce?.cancel();
+                                  controller.setSearchQuery(
+                                    _searchController.text,
+                                  );
+                                },
+                                icon: const Icon(Icons.arrow_forward),
+                                tooltip: 'Cari',
+                              ),
+                            ],
                           ),
-                        IconButton(
-                          key: const Key('graveyard-search-submit'),
-                          onPressed: () =>
-                              controller.setSearchQuery(_searchController.text),
-                          icon: const Icon(Icons.arrow_forward),
-                          tooltip: 'Cari',
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 10,
+                          ),
                         ),
-                      ],
+                      ),
                     ),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(6),
+                    const SizedBox(width: 8),
+                    OutlinedButton.icon(
+                      key: const Key('graveyard-filter-button'),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: Size.zero,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 13,
+                        ),
+                        side: BorderSide(
+                          color: controller.activeAdvancedFilterCount > 0
+                              ? palette.blood
+                              : theme.colorScheme.outline,
+                          width: 1.4,
+                        ),
+                        foregroundColor:
+                            controller.activeAdvancedFilterCount > 0
+                                ? palette.blood
+                                : theme.colorScheme.onSurface,
+                      ),
+                      onPressed: () =>
+                          _showAdvancedFilterSheet(context, controller),
+                      icon: const Icon(Icons.tune, size: 18),
+                      label: Text(
+                        controller.activeAdvancedFilterCount > 0
+                            ? 'Filter (${controller.activeAdvancedFilterCount})'
+                            : 'Filter',
+                      ),
                     ),
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 10,
-                    ),
-                  ),
+                  ],
                 ),
                 const SizedBox(height: 10),
                 SingleChildScrollView(
@@ -220,6 +486,38 @@ class _GraveyardViewState extends State<_GraveyardView> {
                     ],
                   ),
                 ),
+                if (controller.activeAdvancedFilterCount > 0) ...[
+                  const SizedBox(height: 8),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      children: [
+                        if (controller.selectedReason.isNotEmpty)
+                          InputChip(
+                            key: const Key('graveyard-active-reason-chip'),
+                            label: Text(
+                              GraveyardChoices.labelFor(
+                                GraveyardChoices.reasons,
+                                controller.selectedReason,
+                              ),
+                            ),
+                            onDeleted: () => controller.setReason(''),
+                          ),
+                        if (controller.dateFrom != null ||
+                            controller.dateTo != null)
+                          InputChip(
+                            key: const Key('graveyard-active-date-chip'),
+                            label: Text(
+                              '${controller.dateFrom == null ? '...' : formatGraveyardDate(formatIsoDate(controller.dateFrom!))} – ${controller.dateTo == null ? '...' : formatGraveyardDate(formatIsoDate(controller.dateTo!))}',
+                            ),
+                            onDeleted: () => controller.setDateRange(null, null),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
