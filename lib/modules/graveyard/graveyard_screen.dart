@@ -505,6 +505,7 @@ class _GraveyardViewState extends State<_GraveyardView> {
                                 controller.selectedReason,
                               ),
                             ),
+                            deleteIcon: const Icon(Icons.close, size: 16),
                             onDeleted: () => controller.setReason(''),
                           ),
                         if (controller.dateFrom != null ||
@@ -514,6 +515,7 @@ class _GraveyardViewState extends State<_GraveyardView> {
                             label: Text(
                               '${controller.dateFrom == null ? '...' : formatGraveyardDate(formatIsoDate(controller.dateFrom!))} – ${controller.dateTo == null ? '...' : formatGraveyardDate(formatIsoDate(controller.dateTo!))}',
                             ),
+                            deleteIcon: const Icon(Icons.close, size: 16),
                             onDeleted: () => controller.setDateRange(null, null),
                           ),
                       ],
