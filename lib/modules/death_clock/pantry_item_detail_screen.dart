@@ -5,6 +5,9 @@ import 'package:provider/provider.dart';
 
 import '../../core/api_client.dart';
 import '../../theme/app_theme.dart';
+import '../graveyard/bury_item_screen.dart';
+import '../graveyard/graveyard_screen.dart';
+import '../graveyard/models/graveyard_item.dart';
 import 'death_clock_service.dart';
 import 'models/dates.dart';
 import 'models/pantry_choices.dart';
@@ -129,6 +132,35 @@ class _PantryItemDetailScreenState extends State<PantryItemDetailScreen> {
       _item = updated;
       _quantity = updated.quantity;
     });
+  }
+
+  Future<void> _buryToGraveyard() async {
+    await _quantityQueue;
+    if (!mounted) return;
+    final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final buried = await navigator.push<GraveyardItem>(
+      MaterialPageRoute<GraveyardItem>(
+        builder: (_) => BuryItemScreen(pantryItem: _item),
+      ),
+    );
+    if (buried == null || !mounted) return;
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text('${buried.name} dipindahkan ke Graveyard.'),
+          action: SnackBarAction(
+            label: 'Lihat Graveyard',
+            onPressed: () => navigator.push(
+              MaterialPageRoute<void>(
+                builder: (_) => const GraveyardScreen(),
+              ),
+            ),
+          ),
+        ),
+      );
+    navigator.pop();
   }
 
   Future<void> _delete() async {
@@ -264,6 +296,17 @@ class _PantryItemDetailScreenState extends State<PantryItemDetailScreen> {
               'Tandai bila bahan sudah dimasak atau dimakan. Bahan pindah ke filter Resurrected.',
               style: theme.textTheme.bodySmall?.copyWith(color: palette.muted),
               textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              key: const Key('dc-detail-graveyard'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: palette.blood,
+                side: BorderSide(color: palette.blood, width: 1.5),
+              ),
+              onPressed: _busy ? null : _buryToGraveyard,
+              icon: const Icon(Icons.delete_sweep_outlined),
+              label: const Text('Buang ke Graveyard'),
             ),
           ],
         ],
