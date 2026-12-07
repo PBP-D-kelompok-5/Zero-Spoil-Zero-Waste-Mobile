@@ -284,29 +284,54 @@ class _PantryItemDetailScreenState extends State<PantryItemDetailScreen> {
             _InfoRow(label: 'Diolah pada', value: displayDateTime(resurrectedAt)),
           if (item.notes.isNotEmpty) _InfoRow(label: 'Catatan', value: item.notes),
           const SizedBox(height: 24),
-          FilledButton.icon(
-            key: const Key('dc-detail-resurrect'),
-            onPressed: _busy ? null : _toggleResurrected,
-            icon: Icon(item.isResurrected ? Icons.undo : Icons.auto_awesome),
-            label: Text(item.isResurrected ? 'Kembalikan ke inventaris' : 'Sudah diolah'),
-          ),
-          if (!item.isResurrected) ...[
+          if (item.isResurrected)
+            FilledButton.icon(
+              key: const Key('dc-detail-resurrect'),
+              onPressed: _busy ? null : _toggleResurrected,
+              icon: const Icon(Icons.undo),
+              label: const Text('Kembalikan ke inventaris'),
+            )
+          else ...[
+            Row(
+              children: [
+                Expanded(
+                  child: FilledButton.icon(
+                    key: const Key('dc-detail-resurrect'),
+                    style: FilledButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                    ),
+                    onPressed: _busy ? null : _toggleResurrected,
+                    icon: const Icon(Icons.auto_awesome),
+                    label: const FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text('Sudah diolah'),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    key: const Key('dc-detail-graveyard'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: palette.blood,
+                      side: BorderSide(color: palette.blood, width: 1.5),
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                    ),
+                    onPressed: _busy ? null : _buryToGraveyard,
+                    icon: const Icon(Icons.delete_sweep_outlined),
+                    label: const FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text('Buang ke Graveyard'),
+                    ),
+                  ),
+                ),
+              ],
+            ),
             const SizedBox(height: 8),
             Text(
               'Tandai bila bahan sudah dimasak atau dimakan. Bahan pindah ke filter Resurrected.',
               style: theme.textTheme.bodySmall?.copyWith(color: palette.muted),
               textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 12),
-            OutlinedButton.icon(
-              key: const Key('dc-detail-graveyard'),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: palette.blood,
-                side: BorderSide(color: palette.blood, width: 1.5),
-              ),
-              onPressed: _busy ? null : _buryToGraveyard,
-              icon: const Icon(Icons.delete_sweep_outlined),
-              label: const Text('Buang ke Graveyard'),
             ),
           ],
         ],

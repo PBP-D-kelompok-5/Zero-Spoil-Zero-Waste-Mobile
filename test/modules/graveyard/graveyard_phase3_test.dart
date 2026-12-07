@@ -435,12 +435,10 @@ void main() {
     await tester.pumpAndSettle();
 
     final buryBtn = find.byKey(const Key('dc-detail-graveyard'));
-    await tester.scrollUntilVisible(
-      buryBtn,
-      200,
-      scrollable: find.byType(Scrollable).last,
-    );
+    await tester.drag(find.byType(ListView), const Offset(0, -300));
+    await tester.pumpAndSettle();
     await tester.ensureVisible(buryBtn);
+    await tester.pumpAndSettle();
     await tester.tap(buryBtn);
     await tester.pumpAndSettle();
 
