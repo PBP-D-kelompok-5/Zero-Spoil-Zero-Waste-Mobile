@@ -141,7 +141,7 @@ class GraveyardItemCard extends StatelessWidget {
               if (onEdit != null || onDelete != null) ...[
                 const SizedBox(height: 8),
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
+                  mainAxisAlignment: MainAxisAlignment.start,
                   children: [
                     if (onEdit != null)
                       TextButton.icon(

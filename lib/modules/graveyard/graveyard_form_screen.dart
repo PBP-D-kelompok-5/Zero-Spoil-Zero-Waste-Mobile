@@ -180,9 +180,11 @@ class _GraveyardFormScreenState extends State<GraveyardFormScreen> {
       body: SafeArea(
         child: Form(
           key: _formKey,
-          child: ListView(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-            children: [
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
               TextFormField(
                 key: const Key('graveyard-form-name'),
                 controller: _nameController,
@@ -361,7 +363,8 @@ class _GraveyardFormScreenState extends State<GraveyardFormScreen> {
                       )
                     : Text(_isEdit ? 'Simpan Perubahan' : 'Catat ke Graveyard'),
               ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
