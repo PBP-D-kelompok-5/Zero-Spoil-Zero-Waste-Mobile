@@ -9,10 +9,14 @@ class GraveyardItemCard extends StatelessWidget {
     super.key,
     required this.item,
     required this.onTap,
+    this.onEdit,
+    this.onDelete,
   });
 
   final GraveyardItem item;
   final VoidCallback onTap;
+  final VoidCallback? onEdit;
+  final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -134,6 +138,47 @@ class GraveyardItemCard extends StatelessWidget {
                   ],
                 ),
               ),
+              if (onEdit != null || onDelete != null) ...[
+                const SizedBox(height: 8),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    if (onEdit != null)
+                      TextButton.icon(
+                        key: Key('graveyard-item-edit-${item.id}'),
+                        style: TextButton.styleFrom(
+                          minimumSize: Size.zero,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                        onPressed: onEdit,
+                        icon: const Icon(Icons.edit_outlined, size: 15),
+                        label: const Text('Edit'),
+                      ),
+                    if (onEdit != null && onDelete != null)
+                      const SizedBox(width: 4),
+                    if (onDelete != null)
+                      TextButton.icon(
+                        key: Key('graveyard-item-delete-${item.id}'),
+                        style: TextButton.styleFrom(
+                          foregroundColor: palette.blood,
+                          minimumSize: Size.zero,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                        onPressed: onDelete,
+                        icon: const Icon(Icons.delete_outline, size: 15),
+                        label: const Text('Hapus'),
+                      ),
+                  ],
+                ),
+              ],
             ],
           ),
         ),
