@@ -1,0 +1,5 @@
+Font di folder ini dibundel ke aplikasi supaya tampilan sama dengan situs tanpa perlu internet.
+Semuanya berlisensi SIL Open Font License 1.1 (https://openfontlicense.org):
+- Grenze Gotisch — Renata Polastri, Omnibus-Type
+- Atkinson Hyperlegible Next — Braille Institute of America
+- Space Mono — Colophon Foundry
