@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../core/api_client.dart';
 import '../modules/module_registry.dart';
 import '../theme/app_theme.dart';
+import 'brand_lockup.dart';
 
 /// Drawer berisi kelima modul. Beranda dan Akun ada di bottom navigation.
 class AppDrawer extends StatelessWidget {
@@ -25,8 +26,8 @@ class AppDrawer extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Pantry Necromancer', style: theme.textTheme.headlineSmall),
-                  const SizedBox(height: 4),
+                  const BrandLockup(height: 60),
+                  const SizedBox(height: 12),
                   Text(
                     user == null ? 'Masuk sebagai tamu' : 'Halo, ${user.username}',
                     style: theme.textTheme.bodyMedium?.copyWith(color: palette.muted),
