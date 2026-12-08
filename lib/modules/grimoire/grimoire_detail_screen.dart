@@ -69,13 +69,17 @@ class _GrimoireDetailScreenState extends State<GrimoireDetailScreen> {
 
     try {
       final api = context.read<ApiClient>();
-      final data = await api.post('/api/grimoire/guides/${widget.guideId}/upvote/');
+      final data = await api.post(
+        '/api/grimoire/guides/${widget.guideId}/upvote/',
+        const <String, dynamic>{},
+      );
       if (!mounted) return;
       final res = Map<String, dynamic>.from(data as Map);
       setState(() {
         _guide = _guide!.copyWith(
           isUpvoted: res['is_upvoted'] == true,
-          totalUpvotes: (res['total_upvotes'] as num?)?.toInt() ?? _guide!.totalUpvotes,
+          totalUpvotes:
+              (res['total_upvotes'] as num?)?.toInt() ?? _guide!.totalUpvotes,
         );
         _hasChanged = true;
       });
@@ -129,7 +133,6 @@ class _GrimoireDetailScreenState extends State<GrimoireDetailScreen> {
     );
 
     if (confirm != true || !mounted) return;
-
     try {
       final api = context.read<ApiClient>();
       await api.delete('/api/grimoire/guides/${widget.guideId}/');
@@ -146,7 +149,9 @@ class _GrimoireDetailScreenState extends State<GrimoireDetailScreen> {
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Gagal menghapus panduan (pastikan Anda adalah penulisnya).')),
+        const SnackBar(
+          content: Text('Gagal menghapus panduan (pastikan Anda adalah penulisnya).'),
+        ),
       );
     }
   }
