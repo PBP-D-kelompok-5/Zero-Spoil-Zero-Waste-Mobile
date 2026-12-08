@@ -9,8 +9,8 @@
 | | |
 |---|---|
 | Unduh APK | _menyusul setelah Checkpoint 1_ |
-| Desain aplikasi mobile (Figma) | _menyusul_ |
-| Design system situs (Figma, acuan tema) | https://www.figma.com/design/CSdxa6zQOO9W5WI4mnlaJF/Pantry-Necromancer-%E2%80%94-Design-System |
+| Desain aplikasi mobile (Figma) | https://www.figma.com/design/CSdxa6zQOO9W5WI4mnlaJF/Pantry-Necromancer-%E2%80%94-Design-System-and-Mobile-Design?node-id=73-456 |
+| Design system situs (Figma, acuan tema) | https://www.figma.com/design/CSdxa6zQOO9W5WI4mnlaJF/Pantry-Necromancer-%E2%80%94-Design-System-and-Mobile-Design |
 | Situs web (PWS) | https://michael-evan51-pantry-necromancer.pws.cs.ui.ac.id/ |
 | Repositori situs web Django + API DRF | https://github.com/PBP-D-kelompok-5/Zero-Spoil-Zero-Waste |
 
@@ -135,7 +135,7 @@ lib/
 ├── theme/app_theme.dart       # Tema Almanak Grimoire (Malam/Siang), selaras dengan situs
 ├── models/app_user.dart
 ├── screens/                   # Login, daftar, kerangka navigasi, beranda, akun
-├── widgets/                   # Drawer, placeholder modul, ajakan login
+├── widgets/                   # Drawer, logo + nama aplikasi (BrandLockup), placeholder modul, ajakan login
 └── modules/
     ├── module_registry.dart   # Daftar modul untuk drawer dan beranda
     ├── death_clock/           # Michael Evan
@@ -144,6 +144,9 @@ lib/
     ├── graveyard/             # Adam
     └── grimoire/              # Syarif
 ```
+
+Logo aplikasi ada di `assets/branding/` (logo, ikon 1024 px, dan logo + nama untuk tema Malam/Siang).
+Ikon launcher Android dan splash ada di `android/app/src/main/res/` (`mipmap-*`, `mipmap-anydpi-v26`, `launch_background.xml`).
 
 Navigasi: **bottom navigation** untuk Beranda dan Akun, **drawer** untuk kelima modul.
 
