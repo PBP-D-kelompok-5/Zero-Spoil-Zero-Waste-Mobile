@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../theme/app_theme.dart';
+import '../../../widgets/pn/pn_widgets.dart';
 import '../models/recipe_search.dart';
 import 'recipe_tag.dart';
 import 'recipe_thumbnail.dart';
@@ -29,29 +30,26 @@ class SpoonacularRecipeCard extends StatelessWidget {
 
     return Card(
       margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(6),
-        side: BorderSide(color: palette.frost, width: 1.5),
-      ),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (recipe.hasImage) ...[
-                  RecipeThumbnail(url: recipe.image),
-                  const SizedBox(width: 12),
-                ],
+                if (recipe.hasImage)
+                  RecipeThumbnail(url: recipe.image)
+                else
+                  PnHalftone(illustration: 'recipe_alchemist', color: palette.hex, size: 72),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         recipe.title,
-                        style: theme.textTheme.titleMedium,
+                        style: theme.textTheme.titleLarge?.copyWith(fontSize: 18),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -104,6 +102,7 @@ class SpoonacularRecipeCard extends StatelessWidget {
                     )
                   : FilledButton.icon(
                       key: Key('recipe-save-${recipe.id}'),
+                      style: FilledButton.styleFrom(backgroundColor: palette.hex),
                       onPressed: saving ? null : onSave,
                       icon: saving
                           ? const SizedBox.square(

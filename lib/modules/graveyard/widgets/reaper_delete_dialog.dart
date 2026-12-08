@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../theme/app_theme.dart';
+import '../../../widgets/pn/print_border.dart';
 
 /// Dialog konfirmasi penghapusan catatan nisan bertema *Grim Reaper*,
 /// padanan modal konfirmasi di `templates/graveyard/graveyard_list.html`.
@@ -15,12 +16,12 @@ Future<bool> showReaperDeleteDialog(
       final palette = PnPalette.of(dialogContext);
 
       return AlertDialog(
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: BorderSide(
-            color: palette.blood.withValues(alpha: 0.65),
-            width: 1.5,
-          ),
+        shape: PrintBorder(
+          side: BorderSide(color: palette.line, width: 1.5),
+          radius: 8,
+          shadowOffset: 8,
+          shadowColor: palette.shadow,
+          accent: palette.blood,
         ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -30,7 +31,7 @@ Future<bool> showReaperDeleteDialog(
               height: 56,
               decoration: BoxDecoration(
                 color: palette.blood.withValues(alpha: 0.14),
-                shape: BoxShape.circle,
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(28), bottom: Radius.circular(4)),
                 border: Border.all(
                   color: palette.blood.withValues(alpha: 0.55),
                   width: 1.5,

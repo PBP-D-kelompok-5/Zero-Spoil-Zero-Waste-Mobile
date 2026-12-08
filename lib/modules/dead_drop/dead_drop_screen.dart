@@ -3,6 +3,8 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/api_client.dart';
+import '../../widgets/pn/pn_widgets.dart';
+import '../../theme/app_theme.dart';
 import '../../screens/login_screen.dart';
 import 'dead_drop_detail_screen.dart';
 import 'dead_drop_form_screen.dart';
@@ -189,14 +191,26 @@ class _DeadDropScreenState extends State<DeadDropScreen> {
                     else
                       ...listings.map(
                         (listing) => Card(
-                          margin: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 8,
-                          ),
+                          margin: const EdgeInsets.fromLTRB(16, 8, 16, 8),
                           child: ListTile(
-                            title: Text(listing.foodName),
+                            shape: Theme.of(context).cardTheme.shape,
+                            contentPadding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+                            leading: PnHalftone(
+                              illustration: 'dead_drop',
+                              color: PnPalette.of(context).ember,
+                              size: 46,
+                              icon: Icons.volunteer_activism_outlined,
+                            ),
+                            title: Text(
+                              listing.foodName,
+                              style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 18),
+                            ),
                             subtitle: Text(listing.pickupLocation),
-                            trailing: Text(listing.statusLabel),
+                            trailing: PnBadge(
+                              label: listing.statusLabel,
+                              color: _statusColor(context, listing.status),
+                              uppercase: false,
+                            ),
                             onTap: () => _openDetail(listing.id),
                           ),
                         ),
@@ -209,5 +223,14 @@ class _DeadDropScreenState extends State<DeadDropScreen> {
         ],
       ),
     );
+  }
+
+  Color _statusColor(BuildContext context, String status) {
+    final palette = PnPalette.of(context);
+    return switch (status) {
+      'reserved' => palette.ember,
+      'claimed' => palette.hex,
+      _ => palette.ecto,
+    };
   }
 }

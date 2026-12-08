@@ -213,6 +213,7 @@ class _RecipeSearchViewState extends State<RecipeSearchView>
         const SizedBox(height: 16),
         FilledButton.icon(
           key: const Key('recipe-search-submit'),
+          style: FilledButton.styleFrom(backgroundColor: palette.hex),
           onPressed: _loading ? null : _search,
           icon: const Icon(Icons.science_outlined),
           label: Text(_loading ? 'Mencari…' : 'Cari resep'),
@@ -305,7 +306,7 @@ class _SectionTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(top: 8, bottom: 12),
-    child: Text(text, style: Theme.of(context).textTheme.titleSmall),
+    child: Text(text, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 19)),
   );
 }
 
@@ -327,8 +328,15 @@ class _Banner extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        border: Border.all(color: color, width: 1.5),
-        borderRadius: BorderRadius.circular(6),
+        color: PnPalette.of(context).card,
+        border: Border(
+          left: BorderSide(color: color, width: 6),
+          top: BorderSide(color: color, width: 1.5),
+          right: BorderSide(color: color, width: 1.5),
+          bottom: BorderSide(color: color, width: 1.5),
+        ),
+        borderRadius: BorderRadius.circular(4),
+        boxShadow: [BoxShadow(color: color.withValues(alpha: 0.55), offset: const Offset(3, 3))],
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,

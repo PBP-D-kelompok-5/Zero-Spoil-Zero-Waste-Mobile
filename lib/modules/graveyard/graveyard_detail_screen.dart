@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/api_client.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/pn/pn_widgets.dart';
 import 'graveyard_form_screen.dart';
 import 'graveyard_service.dart';
 import 'models/graveyard_item.dart';
@@ -221,32 +222,31 @@ class _GraveyardDetailScreenState extends State<GraveyardDetailScreen> {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: theme.colorScheme.surface,
-              borderRadius: BorderRadius.circular(6),
-              border: Border.all(color: palette.blood, width: 1.5),
+              color: PnPalette.of(context).card,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: PnPalette.of(context).line, width: 1.5),
+              boxShadow: [BoxShadow(color: PnPalette.of(context).shadow, offset: const Offset(4, 4))],
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: palette.blood.withValues(alpha: 0.14),
-                    borderRadius: BorderRadius.circular(4),
-                    border: Border.all(
-                      color: palette.blood.withValues(alpha: 0.65),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    const PnTombstone(width: 56, height: 68),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          PnBadge(label: item.categoryLabel, color: palette.blood, uppercase: false),
+                          const SizedBox(height: 8),
+                          Text(item.name, style: theme.textTheme.headlineMedium),
+                        ],
+                      ),
                     ),
-                  ),
-                  child: Text(
-                    item.categoryLabel,
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: palette.blood,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
+                  ],
                 ),
-                const SizedBox(height: 10),
-                Text(item.name, style: theme.textTheme.headlineSmall),
                 const SizedBox(height: 8),
                 Row(
                   children: [
@@ -289,11 +289,10 @@ class _GraveyardDetailScreenState extends State<GraveyardDetailScreen> {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: theme.colorScheme.surface,
-              borderRadius: BorderRadius.circular(6),
-              border: Border.all(
-                color: theme.colorScheme.outline.withValues(alpha: 0.55),
-              ),
+              color: PnPalette.of(context).card,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: PnPalette.of(context).line, width: 1.5),
+              boxShadow: [BoxShadow(color: PnPalette.of(context).shadow, offset: const Offset(4, 4))],
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -339,11 +338,10 @@ class _GraveyardDetailScreenState extends State<GraveyardDetailScreen> {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: theme.colorScheme.surface,
-              borderRadius: BorderRadius.circular(6),
-              border: Border.all(
-                color: theme.colorScheme.outline.withValues(alpha: 0.55),
-              ),
+              color: PnPalette.of(context).card,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: PnPalette.of(context).line, width: 1.5),
+              boxShadow: [BoxShadow(color: PnPalette.of(context).shadow, offset: const Offset(4, 4))],
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -394,9 +392,10 @@ class _HighlightBox extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: accent.withValues(alpha: 0.6), width: 1.5),
+        color: PnPalette.of(context).card,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: PnPalette.of(context).line, width: 1.5),
+        boxShadow: [BoxShadow(color: PnPalette.of(context).shadow, offset: const Offset(4, 4))],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -411,11 +410,7 @@ class _HighlightBox extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             value,
-            style: AppTheme.mono(context).copyWith(
-              color: accent,
-              fontSize: 16,
-              fontWeight: FontWeight.w700,
-            ),
+            style: theme.textTheme.headlineSmall?.copyWith(color: accent, fontSize: 21),
           ),
         ],
       ),
