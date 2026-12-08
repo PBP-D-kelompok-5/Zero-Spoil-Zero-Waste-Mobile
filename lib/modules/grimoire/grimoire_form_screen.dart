@@ -83,10 +83,10 @@ class _GrimoireFormScreenState extends State<GrimoireFormScreen> {
       if (_isEdit) {
         data = await api.put(
           '/api/grimoire/guides/${widget.existingGuide!.id}/',
-          body: payload,
+          payload,
         );
       } else {
-        data = await api.post('/api/grimoire/guides/', body: payload);
+        data = await api.post('/api/grimoire/guides/', payload);
       }
 
       if (!mounted) return;
@@ -139,7 +139,7 @@ class _GrimoireFormScreenState extends State<GrimoireFormScreen> {
             ),
             const SizedBox(height: 14),
             DropdownButtonFormField<String>(
-              value: _selectedCategory,
+              initialValue: _selectedCategory,
               decoration: const InputDecoration(
                 labelText: 'Kategori Bahan',
                 border: OutlineInputBorder(),
