@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../core/api_client.dart';
+import '../widgets/brand_lockup.dart';
 import 'home_shell.dart';
 import 'register_screen.dart';
 
@@ -96,14 +97,8 @@ class _LoginScreenState extends State<LoginScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Icon(Icons.hourglass_bottom, size: 56, color: theme.colorScheme.primary),
-                    const SizedBox(height: 12),
-                    Text(
-                      'Pantry Necromancer',
-                      style: theme.textTheme.headlineMedium,
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 4),
+                    const BrandLockup(key: Key('login-logo'), height: 88),
+                    const SizedBox(height: 16),
                     Text(
                       'Masuk dengan akun yang sama dengan situs web.',
                       style: theme.textTheme.bodyMedium?.copyWith(
