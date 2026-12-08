@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../screens/login_screen.dart';
+import 'pn/pn_widgets.dart';
 
 /// Ditampilkan ke tamu di halaman yang datanya butuh login, seperti
 /// halaman pengenalan modul untuk tamu di situs web.
@@ -18,7 +19,12 @@ class LoginRequired extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.lock_outline, size: 48, color: theme.colorScheme.primary),
+            PnHalftone(
+              illustration: 'death_clock',
+              color: theme.colorScheme.primary,
+              size: 104,
+              icon: Icons.lock_outline,
+            ),
             const SizedBox(height: 16),
             Text(message, style: theme.textTheme.bodyLarge, textAlign: TextAlign.center),
             const SizedBox(height: 24),

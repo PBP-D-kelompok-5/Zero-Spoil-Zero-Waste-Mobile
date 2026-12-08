@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/api_client.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/pn/pn_widgets.dart';
 import '../../widgets/login_required.dart';
 import 'death_clock_service.dart';
 import 'models/pantry_item.dart';
@@ -209,9 +210,7 @@ class _PantryListViewState extends State<PantryListView> {
                   key: Key('death-clock-chip-${status?.code ?? 'ALL'}'),
                   label: Text(_chipLabel(status)),
                   selected: _status == status,
-                  selectedColor: status == null
-                      ? null
-                      : palette.tone(status.tone).withValues(alpha: 0.25),
+                  selectedColor: palette.highlight(status?.tone ?? PnTone.ecto),
                   onSelected: (_) => _selectStatus(status),
                 );
               },
@@ -305,16 +304,25 @@ class _MessageList extends StatelessWidget {
     final theme = Theme.of(context);
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.all(32),
+      padding: const EdgeInsets.fromLTRB(16, 24, 16, 96),
       children: [
-        const SizedBox(height: 48),
-        Icon(icon, size: 48, color: PnPalette.of(context).muted),
-        const SizedBox(height: 16),
-        Text(message, style: theme.textTheme.bodyLarge, textAlign: TextAlign.center),
-        if (action != null) ...[
-          const SizedBox(height: 16),
-          Center(child: action),
-        ],
+        Card(
+          margin: EdgeInsets.zero,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
+            child: Column(
+              children: [
+                PnHalftone(illustration: 'death_clock', color: PnPalette.of(context).ecto, size: 96, icon: icon),
+                const SizedBox(height: 16),
+                Text(message, style: theme.textTheme.bodyLarge, textAlign: TextAlign.center),
+                if (action != null) ...[
+                  const SizedBox(height: 16),
+                  action!,
+                ],
+              ],
+            ),
+          ),
+        ),
       ],
     );
   }

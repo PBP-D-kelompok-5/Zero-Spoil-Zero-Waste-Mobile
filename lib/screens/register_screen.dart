@@ -73,7 +73,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
             padding: const EdgeInsets.all(24),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 420),
-              child: Form(
+              child: Card(
+                margin: EdgeInsets.zero,
+                child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Form(
                 key: _formKey,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -130,6 +134,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           : const Text('Daftar'),
                     ),
                   ],
+                ),
+              ),
                 ),
               ),
             ),

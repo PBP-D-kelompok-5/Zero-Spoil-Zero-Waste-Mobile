@@ -5,6 +5,8 @@ import 'package:provider/provider.dart';
 
 import '../../core/api_client.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/pn/print_border.dart';
+import '../../widgets/pn/pn_widgets.dart';
 import '../graveyard/bury_item_screen.dart';
 import '../graveyard/graveyard_screen.dart';
 import '../graveyard/models/graveyard_item.dart';
@@ -229,30 +231,48 @@ class _PantryItemDetailScreenState extends State<PantryItemDetailScreen> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Text(
-                  item.name,
-                  key: const Key('dc-detail-name'),
-                  style: theme.textTheme.headlineSmall,
-                ),
+          Card(
+            margin: EdgeInsets.zero,
+            shape: PrintBorder(
+              side: BorderSide(color: palette.line, width: 1.5),
+              radius: 8,
+              shadowOffset: 4,
+              shadowColor: palette.shadow,
+              accent: color,
+            ),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 22, 16, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          item.name,
+                          key: const Key('dc-detail-name'),
+                          style: theme.textTheme.headlineMedium,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: StatusBadge(label: item.statusLabel, color: color),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    item.status.hint,
+                    style: theme.textTheme.bodyMedium?.copyWith(color: palette.muted),
+                  ),
+                  const SizedBox(height: 14),
+                  _CountdownPanel(item: item, color: color),
+                ],
               ),
-              const SizedBox(width: 12),
-              Padding(
-                padding: const EdgeInsets.only(top: 6),
-                child: StatusBadge(label: item.statusLabel, color: color),
-              ),
-            ],
+            ),
           ),
-          const SizedBox(height: 4),
-          Text(
-            item.status.hint,
-            style: theme.textTheme.bodyMedium?.copyWith(color: palette.muted),
-          ),
-          const SizedBox(height: 16),
-          _CountdownPanel(item: item, color: color),
           const SizedBox(height: 16),
           Card(
             margin: EdgeInsets.zero,
@@ -271,18 +291,28 @@ class _PantryItemDetailScreenState extends State<PantryItemDetailScreen> {
             ),
           ),
           const SizedBox(height: 16),
-          _InfoRow(label: 'Kategori', value: item.categoryLabel),
-          _InfoRow(label: 'Tempat simpan', value: item.storageLabel),
-          _InfoRow(label: 'Tanggal beli', value: displayDate(item.purchaseDate)),
-          _InfoRow(
-            label: item.expiryIsEstimate ? 'Perkiraan kedaluwarsa' : 'Kedaluwarsa',
-            value: item.expiryIsEstimate
-                ? '${displayDate(item.expiryDate)} (perkiraan)'
-                : displayDate(item.expiryDate),
+          Card(
+            margin: EdgeInsets.zero,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+              child: Column(
+                children: [
+                  _InfoRow(label: 'Kategori', value: item.categoryLabel),
+                  _InfoRow(label: 'Tempat simpan', value: item.storageLabel),
+                  _InfoRow(label: 'Tanggal beli', value: displayDate(item.purchaseDate)),
+                  _InfoRow(
+                    label: item.expiryIsEstimate ? 'Perkiraan kedaluwarsa' : 'Kedaluwarsa',
+                    value: item.expiryIsEstimate
+                        ? '${displayDate(item.expiryDate)} (perkiraan)'
+                        : displayDate(item.expiryDate),
+                  ),
+                  if (item.resurrectedAt case final resurrectedAt?)
+                    _InfoRow(label: 'Diolah pada', value: displayDateTime(resurrectedAt)),
+                  if (item.notes.isNotEmpty) _InfoRow(label: 'Catatan', value: item.notes),
+                ],
+              ),
+            ),
           ),
-          if (item.resurrectedAt case final resurrectedAt?)
-            _InfoRow(label: 'Diolah pada', value: displayDateTime(resurrectedAt)),
-          if (item.notes.isNotEmpty) _InfoRow(label: 'Catatan', value: item.notes),
           const SizedBox(height: 24),
           if (item.isResurrected)
             FilledButton.icon(
@@ -351,52 +381,35 @@ class _CountdownPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final palette = PnPalette.of(context);
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        border: Border.all(color: color, width: 1.5),
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(
-                item.isResurrected ? Icons.auto_awesome : Icons.hourglass_bottom,
-                color: color,
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  item.isResurrected ? 'Sudah diolah' : item.countdownLabel,
-                  key: const Key('dc-detail-countdown'),
-                  style: theme.textTheme.titleLarge?.copyWith(color: color),
-                ),
-              ),
-            ],
-          ),
-          if (!item.isResurrected) ...[
-            const SizedBox(height: 12),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(3),
-              child: LinearProgressIndicator(
-                value: item.lifePercent / 100,
-                minHeight: 8,
-                color: color,
-                backgroundColor: palette.raised,
-                semanticsLabel: 'Sisa umur',
-                semanticsValue: '${item.lifePercent}%',
-              ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Icon(
+              item.isResurrected ? Icons.auto_awesome : Icons.hourglass_bottom,
+              color: color,
             ),
-            const SizedBox(height: 6),
-            Text(
-              'Sisa umur ${item.lifePercent}%',
-              style: theme.textTheme.bodySmall?.copyWith(color: palette.muted),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                item.isResurrected ? 'Sudah diolah' : item.countdownLabel,
+                key: const Key('dc-detail-countdown'),
+                style: theme.textTheme.headlineSmall?.copyWith(color: color),
+              ),
             ),
           ],
+        ),
+        if (!item.isResurrected) ...[
+          const SizedBox(height: 12),
+          PnMeter(value: item.lifePercent / 100, color: color, height: 14, semanticsLabel: 'Sisa umur'),
+          const SizedBox(height: 6),
+          Text(
+            'Sisa umur ${item.lifePercent}%',
+            style: AppTheme.mono(context).copyWith(color: palette.muted, fontSize: 11),
+          ),
         ],
-      ),
+      ],
     );
   }
 }
@@ -410,21 +423,28 @@ class _InfoRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
+    final palette = PnPalette.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: palette.line.withValues(alpha: 0.35))),
+      ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
-            width: 150,
+            width: 140,
             child: Text(
               label,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: PnPalette.of(context).muted,
+              style: AppTheme.mono(context).copyWith(
+                color: palette.muted,
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.6,
               ),
             ),
           ),
-          Expanded(child: Text(value, style: theme.textTheme.bodyMedium)),
+          Expanded(child: Text(value, style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700))),
         ],
       ),
     );
