@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../theme/app_theme.dart';
+import '../../../widgets/pn/pn_widgets.dart';
 import '../models/graveyard_analytics.dart';
 import '../models/graveyard_item.dart';
 
@@ -159,9 +160,10 @@ class _MetricTile extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: accent.withValues(alpha: 0.6), width: 1.5),
+        color: palette.card,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: palette.line, width: 1.5),
+        boxShadow: [BoxShadow(color: palette.shadow, offset: const Offset(3, 3))],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -192,11 +194,7 @@ class _MetricTile extends StatelessWidget {
             value,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: AppTheme.mono(context).copyWith(
-              color: accent,
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
-            ),
+            style: theme.textTheme.headlineSmall?.copyWith(color: accent, fontSize: 17, height: 1.2),
           ),
           if (subtitle != null) ...[
             const SizedBox(height: 4),
@@ -234,11 +232,10 @@ class _CategoryBreakdownCard extends StatelessWidget {
       key: const Key('graveyard-category-breakdown'),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(
-          color: theme.colorScheme.outline.withValues(alpha: 0.45),
-        ),
+        color: palette.card,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: palette.line, width: 1.5),
+        boxShadow: [BoxShadow(color: palette.shadow, offset: const Offset(3, 3))],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -267,14 +264,10 @@ class _CategoryBreakdownCard extends StatelessWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   flex: 4,
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(3),
-                    child: LinearProgressIndicator(
-                      value: breakdown[i].count / maxCount,
-                      minHeight: 6,
-                      color: palette.ember,
-                      backgroundColor: palette.raised,
-                    ),
+                  child: PnMeter(
+                    value: breakdown[i].count / maxCount,
+                    color: palette.ember,
+                    height: 12,
                   ),
                 ),
                 const SizedBox(width: 8),

@@ -138,9 +138,10 @@ class _BuryItemScreenState extends State<BuryItemScreen> {
                     Container(
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
-                        color: theme.colorScheme.surface,
-                        borderRadius: BorderRadius.circular(6),
-                        border: Border.all(color: palette.blood, width: 1.5),
+                        color: PnPalette.of(context).card,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: PnPalette.of(context).line, width: 1.5),
+                        boxShadow: [BoxShadow(color: PnPalette.of(context).shadow, offset: const Offset(4, 4))],
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,

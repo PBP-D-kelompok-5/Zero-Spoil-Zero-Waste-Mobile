@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/api_client.dart';
+import '../../widgets/pn/print_border.dart';
+import '../../widgets/pn/pn_widgets.dart';
+import '../../theme/app_theme.dart';
 import '../../screens/login_screen.dart';
 import 'dead_drop_form_screen.dart';
 import 'dead_drop_service.dart';
@@ -177,6 +180,7 @@ class _DeadDropDetailScreenState extends State<DeadDropDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final api = context.watch<ApiClient>();
+    final palette = PnPalette.of(context);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Detail makanan')),
@@ -213,27 +217,64 @@ class _DeadDropDetailScreenState extends State<DeadDropDetailScreen> {
             children: [
               Text(
                 listing.foodName,
-                style: Theme.of(context).textTheme.headlineSmall,
+                style: Theme.of(context).textTheme.headlineMedium,
               ),
-              const SizedBox(height: 16),
-              const Text('Kondisi dan deskripsi'),
-              Text(listing.description),
-              const SizedBox(height: 16),
-              const Text('Lokasi penjemputan'),
-              Text(listing.pickupLocation),
-              const SizedBox(height: 16),
-              const Text('Jadwal penjemputan'),
-              Text(_formatDateTime(listing.pickupTime)),
-              const SizedBox(height: 16),
-              const Text('Catatan titik temu'),
-              Text(listing.pickupNotes),
-              const SizedBox(height: 16),
-              Text('Status: ${listing.statusLabel}'),
-              Text('Dibagikan oleh: ${listing.owner}'),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  PnBadge(
+                    label: 'Status: ${listing.statusLabel}',
+                    color: switch (listing.status) {
+                      'reserved' => palette.ember,
+                      'claimed' => palette.hex,
+                      _ => palette.ecto,
+                    },
+                    uppercase: false,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text('Dibagikan oleh: ${listing.owner}', style: _meta(context)),
               if (listing.reservedBy != null)
-                Text('Direservasi oleh: ${listing.reservedBy}'),
+                Text('Direservasi oleh: ${listing.reservedBy}', style: _meta(context)),
               if (listing.claimedAt != null)
-                Text('Selesai pada: ${_formatDateTime(listing.claimedAt!)}'),
+                Text('Selesai pada: ${_formatDateTime(listing.claimedAt!)}', style: _meta(context)),
+              const SizedBox(height: 16),
+              Card(
+                margin: EdgeInsets.zero,
+                shape: PrintBorder(
+                  side: BorderSide(color: palette.line, width: 1.5),
+                  radius: 8,
+                  shadowOffset: 4,
+                  shadowColor: palette.shadow,
+                  accent: palette.ember,
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 22, 16, 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Kondisi dan deskripsi', style: _sectionLabel(context)),
+                      const SizedBox(height: 4),
+                      Text(listing.description),
+                      const SizedBox(height: 16),
+                      Text('Lokasi penjemputan', style: _sectionLabel(context)),
+                      const SizedBox(height: 4),
+                      Text(listing.pickupLocation),
+                      const SizedBox(height: 16),
+                      Text('Jadwal penjemputan', style: _sectionLabel(context)),
+                      const SizedBox(height: 4),
+                      Text(_formatDateTime(listing.pickupTime)),
+                      const SizedBox(height: 16),
+                      Text('Catatan titik temu', style: _sectionLabel(context)),
+                      const SizedBox(height: 4),
+                      Text(listing.pickupNotes),
+                    ],
+                  ),
+                ),
+              ),
               const SizedBox(height: 20),
               if (_actionError != null) ...[
                 Text(
@@ -314,3 +355,15 @@ class _DeadDropDetailScreenState extends State<DeadDropDetailScreen> {
     );
   }
 }
+
+TextStyle _sectionLabel(BuildContext context) => AppTheme.mono(context).copyWith(
+      color: PnPalette.of(context).ember,
+      fontSize: 11,
+      fontWeight: FontWeight.w700,
+      letterSpacing: 0.6,
+    );
+
+TextStyle _meta(BuildContext context) => AppTheme.mono(context).copyWith(
+      color: PnPalette.of(context).muted,
+      fontSize: 11,
+    );

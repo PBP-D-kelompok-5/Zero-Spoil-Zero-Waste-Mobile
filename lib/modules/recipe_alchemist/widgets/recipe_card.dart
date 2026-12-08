@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../theme/app_theme.dart';
+import '../../../widgets/pn/pn_widgets.dart';
 import '../models/recipe.dart';
 import 'recipe_tag.dart';
 import 'recipe_thumbnail.dart';
@@ -38,29 +39,26 @@ class RecipeCard extends StatelessWidget {
 
     return Card(
       margin: EdgeInsets.zero,
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(6),
-        side: BorderSide(color: palette.hex, width: 1.5),
-      ),
       child: InkWell(
         onTap: onTap,
+        customBorder: theme.cardTheme.shape,
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(12),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (recipe.hasImage) ...[
-                RecipeThumbnail(url: recipe.imageUrl),
-                const SizedBox(width: 12),
-              ],
+              if (recipe.hasImage)
+                RecipeThumbnail(url: recipe.imageUrl)
+              else
+                PnHalftone(illustration: 'recipe_alchemist', color: palette.hex, size: 72),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       recipe.title,
-                      style: theme.textTheme.titleMedium,
+                      style: theme.textTheme.titleLarge?.copyWith(fontSize: 18),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),

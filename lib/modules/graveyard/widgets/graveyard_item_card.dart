@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../theme/app_theme.dart';
+import '../../../widgets/pn/pn_widgets.dart';
 import '../models/graveyard_item.dart';
 
 /// Kartu satu catatan limbah pangan ("batu nisan") pada daftar The Graveyard.
@@ -26,17 +27,10 @@ class GraveyardItemCard extends StatelessWidget {
 
     return Card(
       key: Key('graveyard-item-${item.id}'),
-      margin: const EdgeInsets.only(bottom: 12),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(6),
-        side: BorderSide(
-          color: theme.colorScheme.outline.withValues(alpha: 0.55),
-          width: 1.2,
-        ),
-      ),
-      clipBehavior: Clip.antiAlias,
+      margin: const EdgeInsets.only(bottom: 14),
       child: InkWell(
         onTap: onTap,
+        customBorder: theme.cardTheme.shape,
         child: Padding(
           padding: const EdgeInsets.all(14),
           child: Column(
@@ -45,32 +39,16 @@ class GraveyardItemCard extends StatelessWidget {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  const PnTombstone(width: 26, height: 30),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: Text(
                       item.name,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
+                      style: theme.textTheme.titleLarge?.copyWith(fontSize: 16, height: 1.25),
                     ),
                   ),
                   const SizedBox(width: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: palette.blood.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(4),
-                      border: Border.all(
-                        color: palette.blood.withValues(alpha: 0.65),
-                      ),
-                    ),
-                    child: Text(
-                      item.categoryLabel,
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: palette.blood,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
+                  PnBadge(label: item.categoryLabel, color: palette.blood, uppercase: false),
                 ],
               ),
               const SizedBox(height: 6),
@@ -103,7 +81,7 @@ class GraveyardItemCard extends StatelessWidget {
               const SizedBox(height: 10),
               Divider(
                 height: 1,
-                color: theme.colorScheme.outline.withValues(alpha: 0.25),
+                color: palette.line.withValues(alpha: 0.35),
               ),
               const SizedBox(height: 10),
               SizedBox(

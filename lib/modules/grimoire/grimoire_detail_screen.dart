@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/api_client.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/pn/pn_widgets.dart';
 import 'grimoire_form_screen.dart';
 import 'models/guide.dart';
 
@@ -211,31 +212,25 @@ class _GrimoireDetailScreenState extends State<GrimoireDetailScreen> {
                           runSpacing: 4,
                           children: [
                             if (guide!.categoryLabel.isNotEmpty)
-                              Chip(
-                                label: Text(guide.categoryLabel),
-                                backgroundColor:
-                                    palette.hex.withValues(alpha: 0.15),
-                              ),
+                              PnBadge(label: guide.categoryLabel, color: palette.frost, uppercase: false),
                             if (guide.preservationMethod.isNotEmpty)
-                              Chip(
-                                label: Text(guide.preservationMethod),
-                                backgroundColor:
-                                    palette.ecto.withValues(alpha: 0.15),
-                              ),
+                              PnBadge(label: guide.preservationMethod, color: palette.ecto, uppercase: false),
                           ],
                         ),
                         const SizedBox(height: 8),
                         Text(
                           guide.title,
-                          style: Theme.of(context).textTheme.headlineSmall,
+                          style: Theme.of(context).textTheme.headlineMedium,
                         ),
                         const SizedBox(height: 8),
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text(
-                              'Oleh @${guide.author}',
-                              style: Theme.of(context).textTheme.bodySmall,
+                            Flexible(
+                              child: Text(
+                                'Oleh @${guide.author}',
+                                style: AppTheme.mono(context).copyWith(fontSize: 11, color: palette.muted),
+                              ),
                             ),
                             FilledButton.tonalIcon(
                               onPressed: _isUpvoting ? null : _toggleUpvote,
@@ -249,7 +244,9 @@ class _GrimoireDetailScreenState extends State<GrimoireDetailScreen> {
                             ),
                           ],
                         ),
-                        const Divider(height: 24),
+                        const SizedBox(height: 14),
+                        const PnDoubleRule(),
+                        const SizedBox(height: 18),
                         _InfoSection(
                           title: 'Panduan Pengawetan',
                           content: guide.content,
@@ -292,25 +289,9 @@ class _InfoSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (content.isEmpty) return const SizedBox.shrink();
-    return Card(
-      margin: const EdgeInsets.only(bottom: 12),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              title,
-              style: Theme.of(context)
-                  .textTheme
-                  .titleSmall
-                  ?.copyWith(color: accent, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 6),
-            Text(content),
-          ],
-        ),
-      ),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: PnNote(title: title, color: accent, content: content),
     );
   }
 }

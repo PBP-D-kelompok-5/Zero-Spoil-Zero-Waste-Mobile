@@ -106,62 +106,73 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                       textAlign: TextAlign.center,
                     ),
-                    const SizedBox(height: 32),
-                    TextFormField(
-                      key: const Key('login-username'),
-                      controller: _username,
-                      decoration: const InputDecoration(labelText: 'Username'),
-                      textInputAction: TextInputAction.next,
-                      autofillHints: const [AutofillHints.username],
-                      validator: (value) => (value == null || value.trim().isEmpty)
-                          ? 'Username wajib diisi.'
-                          : null,
-                    ),
-                    const SizedBox(height: 16),
-                    TextFormField(
-                      key: const Key('login-password'),
-                      controller: _password,
-                      obscureText: _obscure,
-                      decoration: InputDecoration(
-                        labelText: 'Password',
-                        suffixIcon: IconButton(
-                          tooltip: _obscure ? 'Tampilkan password' : 'Sembunyikan password',
-                          icon: Icon(_obscure ? Icons.visibility : Icons.visibility_off),
-                          onPressed: () => setState(() => _obscure = !_obscure),
+                    const SizedBox(height: 24),
+                    Card(
+                      margin: EdgeInsets.zero,
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            TextFormField(
+                              key: const Key('login-username'),
+                              controller: _username,
+                              decoration: const InputDecoration(labelText: 'Username'),
+                              textInputAction: TextInputAction.next,
+                              autofillHints: const [AutofillHints.username],
+                              validator: (value) => (value == null || value.trim().isEmpty)
+                                  ? 'Username wajib diisi.'
+                                  : null,
+                            ),
+                            const SizedBox(height: 16),
+                            TextFormField(
+                              key: const Key('login-password'),
+                              controller: _password,
+                              obscureText: _obscure,
+                              decoration: InputDecoration(
+                                labelText: 'Password',
+                                suffixIcon: IconButton(
+                                  tooltip: _obscure ? 'Tampilkan password' : 'Sembunyikan password',
+                                  icon: Icon(_obscure ? Icons.visibility : Icons.visibility_off),
+                                  onPressed: () => setState(() => _obscure = !_obscure),
+                                ),
+                              ),
+                              autofillHints: const [AutofillHints.password],
+                              onFieldSubmitted: (_) => _submit(),
+                              validator: (value) => (value == null || value.isEmpty)
+                                  ? 'Password wajib diisi.'
+                                  : null,
+                            ),
+                            if (_error != null) ...[
+                              const SizedBox(height: 16),
+                              Text(
+                                _error!,
+                                key: const Key('login-error'),
+                                style: TextStyle(color: theme.colorScheme.error),
+                              ),
+                            ],
+                            const SizedBox(height: 24),
+                            FilledButton(
+                              key: const Key('login-submit'),
+                              onPressed: _loading ? null : _submit,
+                              child: _loading
+                                  ? const SizedBox.square(
+                                      dimension: 20,
+                                      child: CircularProgressIndicator(strokeWidth: 2),
+                                    )
+                                  : const Text('Masuk'),
+                            ),
+                            const SizedBox(height: 12),
+                            OutlinedButton(
+                              key: const Key('login-register'),
+                              onPressed: _loading ? null : _openRegister,
+                              child: const Text('Belum punya akun? Daftar'),
+                            ),
+                          ],
                         ),
                       ),
-                      autofillHints: const [AutofillHints.password],
-                      onFieldSubmitted: (_) => _submit(),
-                      validator: (value) => (value == null || value.isEmpty)
-                          ? 'Password wajib diisi.'
-                          : null,
-                    ),
-                    if (_error != null) ...[
-                      const SizedBox(height: 16),
-                      Text(
-                        _error!,
-                        key: const Key('login-error'),
-                        style: TextStyle(color: theme.colorScheme.error),
-                      ),
-                    ],
-                    const SizedBox(height: 24),
-                    FilledButton(
-                      key: const Key('login-submit'),
-                      onPressed: _loading ? null : _submit,
-                      child: _loading
-                          ? const SizedBox.square(
-                              dimension: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Text('Masuk'),
                     ),
                     const SizedBox(height: 12),
-                    OutlinedButton(
-                      key: const Key('login-register'),
-                      onPressed: _loading ? null : _openRegister,
-                      child: const Text('Belum punya akun? Daftar'),
-                    ),
-                    const SizedBox(height: 8),
                     TextButton(
                       key: const Key('login-guest'),
                       onPressed: _loading ? null : _continueAsGuest,

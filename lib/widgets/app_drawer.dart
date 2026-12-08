@@ -3,7 +3,9 @@ import 'package:provider/provider.dart';
 
 import '../core/api_client.dart';
 import '../modules/module_registry.dart';
+import '../screens/home_screen.dart' show moduleIllustrations;
 import '../theme/app_theme.dart';
+import 'pn/pn_widgets.dart';
 import 'brand_lockup.dart';
 
 /// Drawer berisi kelima modul. Beranda dan Akun ada di bottom navigation.
@@ -35,17 +37,26 @@ class AppDrawer extends StatelessWidget {
                 ],
               ),
             ),
-            const Divider(height: 1),
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 16),
+              child: PnDoubleRule(),
+            ),
             const Padding(
               padding: EdgeInsets.fromLTRB(20, 16, 20, 8),
-              child: Text('MODUL'),
+              child: PnLabel('Fitur'),
             ),
             for (final module in appModules)
               ListTile(
                 key: Key('drawer-module-${module.number}'),
-                leading: Icon(module.icon, color: palette.tone(module.tone)),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+                leading: PnHalftone(
+                  illustration: moduleIllustrations[module.number] ?? 'death_clock',
+                  color: palette.tone(module.tone),
+                  size: 42,
+                  icon: module.icon,
+                ),
                 title: Text(module.title),
-                subtitle: Text(module.owner),
+                subtitle: Text(module.owner, maxLines: 1, overflow: TextOverflow.ellipsis),
                 onTap: () {
                   final navigator = Navigator.of(context);
                   navigator.pop(); // tutup drawer dulu

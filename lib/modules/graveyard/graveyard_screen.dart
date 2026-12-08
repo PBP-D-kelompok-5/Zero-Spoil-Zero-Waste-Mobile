@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/api_client.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/pn/pn_widgets.dart';
 import '../../widgets/login_required.dart';
 import '../death_clock/death_clock_screen.dart';
 import 'graveyard_controller.dart';
@@ -441,8 +442,8 @@ class _GraveyardViewState extends State<_GraveyardView> {
                         side: BorderSide(
                           color: controller.activeAdvancedFilterCount > 0
                               ? palette.blood
-                              : theme.colorScheme.outline,
-                          width: 1.4,
+                              : palette.line,
+                          width: 2,
                         ),
                         foregroundColor:
                             controller.activeAdvancedFilterCount > 0
@@ -474,13 +475,7 @@ class _GraveyardViewState extends State<_GraveyardView> {
                             ),
                             label: Text(entry.value),
                             selected: controller.selectedCategory == entry.key,
-                            selectedColor: palette.blood.withValues(alpha: 0.22),
-                            side: BorderSide(
-                              color: controller.selectedCategory == entry.key
-                                  ? palette.blood
-                                  : theme.colorScheme.outline
-                                      .withValues(alpha: 0.5),
-                            ),
+                            selectedColor: palette.highlight(PnTone.blood),
                             onSelected: (_) =>
                                 controller.setCategory(entry.key),
                           ),
@@ -649,7 +644,7 @@ class _GraveyardViewState extends State<_GraveyardView> {
                 children: [
                   Text(
                     'Batu Nisan Pangan (${items.length})',
-                    style: theme.textTheme.titleMedium,
+                    style: theme.textTheme.titleLarge,
                   ),
                   if (controller.hasActiveFilter)
                     TextButton(
@@ -664,18 +659,17 @@ class _GraveyardViewState extends State<_GraveyardView> {
                 Container(
                   padding: const EdgeInsets.all(24),
                   decoration: BoxDecoration(
-                    color: theme.colorScheme.surface,
-                    borderRadius: BorderRadius.circular(6),
-                    border: Border.all(
-                      color: theme.colorScheme.outline.withValues(alpha: 0.45),
-                    ),
+                    color: PnPalette.of(context).card,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: PnPalette.of(context).line, width: 1.5),
+                    boxShadow: [BoxShadow(color: PnPalette.of(context).shadow, offset: const Offset(4, 4))],
                   ),
                   child: Column(
                     children: [
-                      Icon(
-                        Icons.delete_sweep_outlined,
-                        size: 44,
-                        color: palette.muted,
+                      PnHalftone(
+                        illustration: 'graveyard',
+                        color: palette.blood,
+                        size: 96,
                       ),
                       const SizedBox(height: 10),
                       Text(

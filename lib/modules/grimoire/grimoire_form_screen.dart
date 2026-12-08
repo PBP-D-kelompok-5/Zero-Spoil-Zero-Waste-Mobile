@@ -140,6 +140,7 @@ class _GrimoireFormScreenState extends State<GrimoireFormScreen> {
             const SizedBox(height: 14),
             DropdownButtonFormField<String>(
               initialValue: _selectedCategory,
+              isExpanded: true,
               decoration: const InputDecoration(
                 labelText: 'Kategori Bahan',
                 border: OutlineInputBorder(),
@@ -148,7 +149,7 @@ class _GrimoireFormScreenState extends State<GrimoireFormScreen> {
                   .map(
                     (e) => DropdownMenuItem(
                       value: e.key,
-                      child: Text(e.value),
+                      child: Text(e.value, overflow: TextOverflow.ellipsis),
                     ),
                   )
                   .toList(),
@@ -228,7 +229,7 @@ class _GrimoireFormScreenState extends State<GrimoireFormScreen> {
             const SizedBox(height: 24),
             SizedBox(
               height: 48,
-              child: ElevatedButton.icon(
+              child: FilledButton.icon(
                 onPressed: _isSubmitting ? null : _submit,
                 icon: _isSubmitting
                     ? const SizedBox(
@@ -245,4 +246,4 @@ class _GrimoireFormScreenState extends State<GrimoireFormScreen> {
       ),
     );
   }
-}
+}

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../theme/app_theme.dart';
 import '../models/pantry_item.dart';
+import '../../../widgets/pn/pn_widgets.dart';
 import 'status_badge.dart';
 
 /// Kartu satu bahan: nama, status, sisa hari, dan meter sisa umur
@@ -21,15 +22,11 @@ class PantryItemCard extends StatelessWidget {
 
     return Card(
       margin: EdgeInsets.zero,
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(6),
-        side: BorderSide(color: color, width: 1.5),
-      ),
       child: InkWell(
         onTap: onTap,
+        customBorder: Theme.of(context).cardTheme.shape,
         child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -56,12 +53,10 @@ class PantryItemCard extends StatelessWidget {
             const SizedBox(height: 12),
             Row(
               children: [
-                Icon(
-                  item.isResurrected ? Icons.auto_awesome : Icons.hourglass_bottom,
-                  size: 18,
-                  color: color,
-                ),
-                const SizedBox(width: 6),
+                if (!item.isResurrected) ...[
+                  PnLabel('Sisa umur ${item.lifePercent}%', size: 10),
+                  const SizedBox(width: 8),
+                ],
                 Expanded(
                   child: Text(
                     item.isResurrected
@@ -69,9 +64,11 @@ class PantryItemCard extends StatelessWidget {
                         : item.expiryIsEstimate
                             ? '${item.countdownLabel} (perkiraan)'
                             : item.countdownLabel,
-                    style: theme.textTheme.bodyMedium?.copyWith(
+                    textAlign: item.isResurrected ? TextAlign.start : TextAlign.end,
+                    style: AppTheme.mono(context).copyWith(
                       color: color,
-                      fontWeight: FontWeight.w600,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),
@@ -79,17 +76,7 @@ class PantryItemCard extends StatelessWidget {
             ),
             if (!item.isResurrected) ...[
               const SizedBox(height: 8),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(3),
-                child: LinearProgressIndicator(
-                  value: item.lifePercent / 100,
-                  minHeight: 6,
-                  color: color,
-                  backgroundColor: palette.raised,
-                  semanticsLabel: 'Sisa umur',
-                  semanticsValue: '${item.lifePercent}%',
-                ),
-              ),
+              PnMeter(value: item.lifePercent / 100, color: color, semanticsLabel: 'Sisa umur'),
             ],
           ],
         ),
