@@ -1,6 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Wajib agar APK rilis bisa memanggil web service Django di PWS -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Izin lokasi untuk fitur GPS Dead Drop -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
 
     <application
         android:label="Pantry Necromancer"
