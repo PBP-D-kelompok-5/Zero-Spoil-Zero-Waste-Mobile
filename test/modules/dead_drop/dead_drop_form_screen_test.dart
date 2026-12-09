@@ -7,7 +7,35 @@ import 'package:http/testing.dart';
 import 'package:provider/provider.dart';
 import 'package:zero_spoil_zero_waste_mobile/core/api_client.dart';
 import 'package:zero_spoil_zero_waste_mobile/modules/dead_drop/dead_drop_form_screen.dart';
+import 'package:zero_spoil_zero_waste_mobile/modules/dead_drop/dead_drop_location_service.dart';
 import 'package:zero_spoil_zero_waste_mobile/modules/dead_drop/models/food_listing.dart';
+
+class _FakeLocationService extends DeadDropLocationService {
+  _FakeLocationService({this.coords, this.error});
+
+  final DeadDropCoordinates? coords;
+  final DeadDropLocationException? error;
+  bool openedLocationSettings = false;
+  bool openedAppSettings = false;
+
+  @override
+  Future<DeadDropCoordinates> getCurrentCoordinates() async {
+    if (error != null) throw error!;
+    return coords!;
+  }
+
+  @override
+  Future<bool> openLocationSettings() async {
+    openedLocationSettings = true;
+    return true;
+  }
+
+  @override
+  Future<bool> openAppSettings() async {
+    openedAppSettings = true;
+    return true;
+  }
+}
 
 Map<String, dynamic> _createdListingJson() => {
   'id': 42,
@@ -410,5 +438,166 @@ void main() {
     expect(find.text('2. LOKASI & KOORDINAT'), findsOneWidget);
     expect(find.text('3. JADWAL & TITIK TEMU'), findsOneWidget);
     expect(find.byKey(const Key('dd-form-cancel')), findsOneWidget);
+    expect(find.byKey(const Key('dd-form-gps')), findsOneWidget);
   });
+
+  testWidgets(
+    'GPS button fills coordinates and reverse-geocodes pickup address',
+    (tester) async {
+      var reverseCalls = 0;
+      final api = ApiClient(
+        baseUrl: 'https://example.test',
+        httpClient: MockClient((request) async {
+          if (request.url.path == '/api/dead-drop/reverse-geocode/' &&
+              request.method == 'GET') {
+            reverseCalls++;
+            expect(request.url.queryParameters['lat'], '-6.364512');
+            expect(request.url.queryParameters['lon'], '106.828689');
+            return http.Response(
+              jsonEncode({
+                'latitude': -6.364512,
+                'longitude': 106.828689,
+                'display_name': 'Fasilkom UI, Depok, Jawa Barat',
+              }),
+              200,
+            );
+          }
+          return http.Response('{}', 404);
+        }),
+      );
+      final locationService = _FakeLocationService(
+        coords: const DeadDropCoordinates(
+          latitude: -6.364512,
+          longitude: 106.828689,
+        ),
+      );
+
+      await tester.pumpWidget(
+        ChangeNotifierProvider<ApiClient>.value(
+          value: api,
+          child: MaterialApp(
+            home: DeadDropFormScreen(locationService: locationService),
+          ),
+        ),
+      );
+
+      await tester.ensureVisible(find.byKey(const Key('dd-form-gps')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('dd-form-gps')));
+      await tester.pumpAndSettle();
+
+      expect(reverseCalls, 1);
+      final locationField = tester.widget<TextFormField>(
+        find.byKey(const Key('dd-form-pickup-location')),
+      );
+      final latField = tester.widget<TextFormField>(
+        find.byKey(const Key('dd-form-latitude')),
+      );
+      final lonField = tester.widget<TextFormField>(
+        find.byKey(const Key('dd-form-longitude')),
+      );
+      expect(locationField.controller?.text, 'Fasilkom UI, Depok, Jawa Barat');
+      expect(latField.controller?.text, '-6.364512');
+      expect(lonField.controller?.text, '106.828689');
+      expect(
+        find.text('Lokasi GPS ditemukan: Fasilkom UI, Depok, Jawa Barat'),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets('GPS button keeps coordinates when reverse geocoding fails', (
+    tester,
+  ) async {
+    final api = ApiClient(
+      baseUrl: 'https://example.test',
+      httpClient: MockClient((request) async {
+        if (request.url.path == '/api/dead-drop/reverse-geocode/') {
+          return http.Response(
+            jsonEncode({'detail': 'Layanan pencarian lokasi sedang tidak tersedia.'}),
+            503,
+          );
+        }
+        return http.Response('{}', 404);
+      }),
+    );
+    final locationService = _FakeLocationService(
+      coords: const DeadDropCoordinates(
+        latitude: -6.34835,
+        longitude: 106.829771,
+      ),
+    );
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider<ApiClient>.value(
+        value: api,
+        child: MaterialApp(
+          home: DeadDropFormScreen(locationService: locationService),
+        ),
+      ),
+    );
+
+    await tester.ensureVisible(find.byKey(const Key('dd-form-gps')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('dd-form-gps')));
+    await tester.pumpAndSettle();
+
+    final latField = tester.widget<TextFormField>(
+      find.byKey(const Key('dd-form-latitude')),
+    );
+    final lonField = tester.widget<TextFormField>(
+      find.byKey(const Key('dd-form-longitude')),
+    );
+    expect(latField.controller?.text, '-6.34835');
+    expect(lonField.controller?.text, '106.829771');
+    expect(
+      find.text(
+        'Koordinat GPS berhasil diambil. Alamat otomatis tidak tersedia, silakan isi nama lokasi secara manual.',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets(
+    'GPS button shows error message and settings action when GPS is disabled',
+    (tester) async {
+      final api = ApiClient(
+        baseUrl: 'https://example.test',
+        httpClient: MockClient((_) async => http.Response('{}', 200)),
+      );
+      final locationService = _FakeLocationService(
+        error: const DeadDropLocationException(
+          'Aktifkan layanan lokasi (GPS) di perangkatmu terlebih dahulu.',
+          canOpenLocationSettings: true,
+        ),
+      );
+
+      await tester.pumpWidget(
+        ChangeNotifierProvider<ApiClient>.value(
+          value: api,
+          child: MaterialApp(
+            home: DeadDropFormScreen(locationService: locationService),
+          ),
+        ),
+      );
+
+      await tester.ensureVisible(find.byKey(const Key('dd-form-gps')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('dd-form-gps')));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('Aktifkan layanan lokasi (GPS) di perangkatmu terlebih dahulu.'),
+        findsOneWidget,
+      );
+      expect(find.byKey(const Key('dd-form-gps-settings')), findsOneWidget);
+
+      await tester.ensureVisible(find.byKey(const Key('dd-form-gps-settings')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('dd-form-gps-settings')));
+      await tester.pumpAndSettle();
+
+      expect(locationService.openedLocationSettings, isTrue);
+    },
+  );
 }
