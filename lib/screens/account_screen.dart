@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../core/api_client.dart';
 import '../theme/app_theme.dart';
+import '../widgets/pn/pn_page.dart';
 import '../widgets/pn/pn_widgets.dart';
 import 'login_screen.dart';
 
@@ -35,9 +36,11 @@ class AccountScreen extends StatelessWidget {
     final user = api.user;
 
     final palette = PnPalette.of(context);
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 20, 16, 28),
+    return PnScaffold(
+      body: PnPageList(
       children: [
+        const PnHero(title: 'Akun & server', highlight: 'server', tone: PnTone.hex),
+        const SizedBox(height: 24),
         Card(
           margin: EdgeInsets.zero,
           child: Padding(
@@ -92,6 +95,7 @@ class AccountScreen extends StatelessWidget {
           ),
         ),
       ],
+      ),
     );
   }
 }

@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../core/api_client.dart';
-import '../widgets/brand_lockup.dart';
+import '../theme/app_theme.dart';
+import '../widgets/pn/pn_page.dart';
+import '../widgets/pn/pn_widgets.dart';
 import 'home_shell.dart';
 import 'register_screen.dart';
 
@@ -84,36 +86,50 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Scaffold(
-      appBar: widget.popOnSuccess ? AppBar(title: const Text('Masuk')) : null,
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
+    final palette = PnPalette.of(context);
+    return PnScaffold(
+      body: PnPageList(
+        footer: false,
+        padding: const EdgeInsets.fromLTRB(16, 40, 16, 32),
+        children: [
+          Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 420),
+              constraints: const BoxConstraints(maxWidth: 440),
               child: Form(
                 key: _formKey,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const BrandLockup(key: Key('login-logo'), height: 88),
-                    const SizedBox(height: 16),
-                    Text(
-                      'Masuk dengan akun yang sama dengan situs web.',
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
+                    Center(
+                      child: ClipRRect(
+                        key: const Key('login-logo'),
+                        borderRadius: BorderRadius.circular(10),
+                        child: Image.asset(PnAssets.icon, width: 52, height: 52),
                       ),
-                      textAlign: TextAlign.center,
                     ),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 14),
+                    Text('Selamat datang kembali', textAlign: TextAlign.center, style: PnType.heading(context)),
+                    const SizedBox(height: 10),
+                    Text(
+                      'Masuk untuk membuka inventaris dan riwayatmu.',
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodyMedium?.copyWith(color: palette.muted),
+                    ),
+                    const SizedBox(height: 28),
                     Card(
                       margin: EdgeInsets.zero,
                       child: Padding(
-                        padding: const EdgeInsets.all(16),
+                        padding: const EdgeInsets.all(22),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
+                            if (_error != null) ...[
+                              PnAlert(
+                                tone: PnTone.blood,
+                                child: Text(_error!, key: const Key('login-error')),
+                              ),
+                              const SizedBox(height: 20),
+                            ],
                             TextFormField(
                               key: const Key('login-username'),
                               controller: _username,
@@ -124,7 +140,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                   ? 'Username wajib diisi.'
                                   : null,
                             ),
-                            const SizedBox(height: 16),
+                            const SizedBox(height: 18),
                             TextFormField(
                               key: const Key('login-password'),
                               controller: _password,
@@ -143,15 +159,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                   ? 'Password wajib diisi.'
                                   : null,
                             ),
-                            if (_error != null) ...[
-                              const SizedBox(height: 16),
-                              Text(
-                                _error!,
-                                key: const Key('login-error'),
-                                style: TextStyle(color: theme.colorScheme.error),
-                              ),
-                            ],
-                            const SizedBox(height: 24),
+                            const SizedBox(height: 22),
                             FilledButton(
                               key: const Key('login-submit'),
                               onPressed: _loading ? null : _submit,
@@ -162,28 +170,37 @@ class _LoginScreenState extends State<LoginScreen> {
                                     )
                                   : const Text('Masuk'),
                             ),
-                            const SizedBox(height: 12),
-                            OutlinedButton(
-                              key: const Key('login-register'),
-                              onPressed: _loading ? null : _openRegister,
-                              child: const Text('Belum punya akun? Daftar'),
-                            ),
                           ],
                         ),
                       ),
                     ),
-                    const SizedBox(height: 12),
-                    TextButton(
-                      key: const Key('login-guest'),
-                      onPressed: _loading ? null : _continueAsGuest,
-                      child: const Text('Lanjut sebagai tamu'),
+                    const SizedBox(height: 18),
+                    Wrap(
+                      alignment: WrapAlignment.center,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text('Belum punya akun?', style: theme.textTheme.bodySmall?.copyWith(color: palette.muted)),
+                        TextButton(
+                          key: const Key('login-register'),
+                          onPressed: _loading ? null : _openRegister,
+                          child: const Text('Daftar sekarang'),
+                        ),
+                      ],
                     ),
+                    if (!widget.popOnSuccess)
+                      Center(
+                        child: OutlinedButton(
+                          key: const Key('login-guest'),
+                          onPressed: _loading ? null : _continueAsGuest,
+                          child: const Text('Lanjut sebagai tamu'),
+                        ),
+                      ),
                   ],
                 ),
               ),
             ),
           ),
-        ),
+        ],
       ),
     );
   }

@@ -62,11 +62,94 @@ class PnBackdrop extends StatelessWidget {
               ),
             ),
           ),
+          Positioned(
+            top: MediaQuery.paddingOf(context).top + 86,
+            right: 18,
+            child: IgnorePointer(
+              child: ExcludeSemantics(
+                child: SizedBox.square(
+                  dimension: 136,
+                  child: CustomPaint(painter: _CelestialPainter(dark: dark, palette: palette)),
+                ),
+              ),
+            ),
+          ),
           child,
         ],
       ),
     );
   }
+}
+
+/// Bulan merah (Malam) atau matahari (Siang) di kanan atas, seperti
+/// `pn-ambient__celestial` di situs.
+class _CelestialPainter extends CustomPainter {
+  _CelestialPainter({required this.dark, required this.palette});
+
+  final bool dark;
+  final PnPalette palette;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final scale = size.width / 200;
+    canvas.save();
+    canvas.scale(scale);
+    const c = Offset(100, 100);
+    Paint fill(Color color, double a) => Paint()..color = color.withValues(alpha: a);
+    if (dark) {
+      canvas.drawCircle(c, 78, fill(palette.hex, 0.08));
+      canvas.drawCircle(c, 56, fill(palette.blood, 0.14));
+      final ring = Paint()
+        ..color = palette.hex.withValues(alpha: 0.22)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1;
+      for (var i = 0; i < 34; i++) {
+        final start = i * 2 * math.pi / 34;
+        canvas.drawArc(Rect.fromCircle(center: c, radius: 64), start, math.pi / 34, false, ring);
+      }
+      canvas.drawCircle(c, 38, fill(palette.blood, 0.25));
+      canvas.drawCircle(
+        c,
+        38,
+        Paint()
+          ..color = palette.blood.withValues(alpha: 0.55)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2,
+      );
+      canvas.drawCircle(const Offset(84, 94), 5, fill(palette.hex, 0.25));
+      canvas.drawCircle(const Offset(96, 116), 7, fill(palette.hex, 0.20));
+      canvas.drawCircle(const Offset(78, 112), 3.5, fill(palette.hex, 0.25));
+    } else {
+      canvas.drawCircle(c, 76, fill(palette.ember, 0.10));
+      canvas.drawCircle(c, 56, fill(palette.ember, 0.16));
+      final ray = Paint()
+        ..color = palette.ember.withValues(alpha: 0.45)
+        ..strokeWidth = 3
+        ..strokeCap = StrokeCap.round;
+      for (var i = 0; i < 12; i++) {
+        final a = i * math.pi / 6;
+        canvas.drawLine(
+          c + Offset(math.cos(a), math.sin(a)) * 46,
+          c + Offset(math.cos(a), math.sin(a)) * 58,
+          ray,
+        );
+      }
+      canvas.drawCircle(c, 38, fill(palette.ember, 0.32));
+      canvas.drawCircle(
+        c,
+        38,
+        Paint()
+          ..color = palette.ember.withValues(alpha: 0.65)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2,
+      );
+      canvas.drawCircle(c, 26, fill(palette.ember, 0.55));
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_CelestialPainter oldDelegate) => oldDelegate.dark != dark || oldDelegate.palette != palette;
 }
 
 /// Transisi halaman bawaan platform, dengan [PnBackdrop] di belakang tiap halaman.
@@ -227,6 +310,13 @@ class PnBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final text = uppercase ? label.toUpperCase() : label;
+    final style = AppTheme.mono(context).copyWith(
+      color: color,
+      fontSize: 10,
+      fontWeight: FontWeight.w700,
+      letterSpacing: 0.6,
+    );
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
       decoration: BoxDecoration(
@@ -234,24 +324,17 @@ class PnBadge extends StatelessWidget {
         border: Border.all(color: color, width: 1.5),
         borderRadius: BorderRadius.circular(3),
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            uppercase ? label.toUpperCase() : label,
-            style: AppTheme.mono(context).copyWith(
-              color: color,
-              fontSize: 10,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.6,
+      // Tanpa ikon cukup satu Text: di ruang sempit dipotong (…), bukan meluber.
+      child: icon == null
+          ? Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: style)
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(text, style: style),
+                const SizedBox(width: 4),
+                Icon(icon, size: 12, color: color),
+              ],
             ),
-          ),
-          if (icon != null) ...[
-            const SizedBox(width: 4),
-            Icon(icon, size: 12, color: color),
-          ],
-        ],
-      ),
     );
   }
 }

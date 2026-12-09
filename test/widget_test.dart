@@ -29,7 +29,7 @@ ApiClient _fakeApi() => ApiClient(
 void main() {
   setUpAll(() => AppTheme.googleFontsEnabled = false);
 
-  testWidgets('tamu: login, lanjut sebagai tamu, drawer berisi lima modul', (tester) async {
+  testWidgets('tamu: login, lanjut sebagai tamu, menu berisi lima fitur', (tester) async {
     await tester.pumpWidget(PantryNecromancerApp(api: _fakeApi()));
     await tester.pumpAndSettle();
 
@@ -38,19 +38,25 @@ void main() {
     await tester.tap(find.byKey(const Key('login-guest')));
     await tester.pumpAndSettle();
 
-    expect(find.text('Beranda'), findsOneWidget);
-    expect(find.text('Selamat datang, Tamu'), findsOneWidget);
-
-    await tester.tap(find.byTooltip('Open navigation menu'));
-    await tester.pumpAndSettle();
+    // Beranda seperti situs: hero, lalu ajakan daftar untuk tamu.
+    expect(find.byKey(const Key('home-hero')), findsOneWidget);
+    expect(find.text('Mulai gratis'), findsOneWidget);
     for (var number = 1; number <= 5; number++) {
-      expect(find.byKey(Key('drawer-module-$number')), findsOneWidget);
+      expect(find.byKey(Key('home-module-$number')), findsOneWidget);
     }
 
-    // Modul privat meminta tamu untuk masuk.
-    await tester.tap(find.byKey(const Key('drawer-module-1')));
+    // Menu ☰ di kop berisi kelima fitur.
+    await tester.tap(find.byKey(const Key('nav-menu')));
     await tester.pumpAndSettle();
-    expect(find.widgetWithText(AppBar, 'Pantry Death Clock'), findsOneWidget);
+    for (var number = 1; number <= 5; number++) {
+      expect(find.byKey(Key('menu-module-$number')), findsOneWidget);
+    }
+    expect(find.byKey(const Key('menu-login')), findsOneWidget);
+
+    // Fitur privat meminta tamu untuk masuk.
+    await tester.tap(find.byKey(const Key('menu-module-1')));
+    await tester.pumpAndSettle();
+    expect(find.text('Setiap bahan punya detak terakhir.'), findsOneWidget);
     expect(find.textContaining('Masuk dulu'), findsOneWidget);
   });
 
@@ -63,8 +69,11 @@ void main() {
     await tester.tap(find.byKey(const Key('login-submit')));
     await tester.pumpAndSettle();
 
-    expect(find.text('Halo, evan'), findsOneWidget);
-    await tester.tap(find.text('Akun'));
+    expect(find.text('Masuk sebagai evan.'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('nav-menu')));
+    await tester.pumpAndSettle();
+    expect(find.text('evan'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('menu-account')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('account-logout')), findsOneWidget);
 

@@ -205,10 +205,15 @@ class AppTheme {
     final line2 = BorderSide(color: p.line, width: 2);
     PrintBorder printed(double radius, double offset, {BorderSide side = BorderSide.none}) =>
         PrintBorder(side: side, radius: radius, shadowOffset: offset, shadowColor: p.shadow);
+    // Label di atas kotak (seperti situs): kotak digeser 20 px ke bawah.
+    const labelInset = 20.0;
     PrintInputBorder input(Color color, {double shadow = 0}) => PrintInputBorder(
           borderSide: BorderSide(color: color, width: 1.5),
           shadowOffset: shadow,
-          shadowColor: p.ecto,
+          shadowColor: color == p.blood ? p.blood : p.ecto,
+          labelInset: labelInset,
+          fillColor: p.card,
+          gapPadding: 0,
         );
 
     const allPlatforms = PnPageTransitionsBuilder();
@@ -301,10 +306,10 @@ class AppTheme {
         shape: printed(6, 3, side: line2),
       ),
       inputDecorationTheme: InputDecorationThemeData(
-        filled: true,
-        fillColor: p.card,
+        // Isi kotak digambar PrintInputBorder (ikut bergeser di bawah label).
+        filled: false,
         isDense: false,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+        contentPadding: const EdgeInsets.fromLTRB(14, 14 + labelInset, 14, 14),
         floatingLabelBehavior: FloatingLabelBehavior.always,
         labelStyle: label.copyWith(color: inkSoft),
         floatingLabelStyle: label.copyWith(color: inkSoft),
