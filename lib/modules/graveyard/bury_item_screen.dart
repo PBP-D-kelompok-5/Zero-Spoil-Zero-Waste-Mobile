@@ -4,6 +4,8 @@ import 'package:provider/provider.dart';
 
 import '../../core/api_client.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/pn/pn_page.dart';
+import '../../widgets/pn/pn_widgets.dart';
 import '../death_clock/models/pantry_item.dart';
 import 'graveyard_service.dart';
 import 'models/graveyard_choices.dart';
@@ -125,22 +127,30 @@ class _BuryItemScreenState extends State<BuryItemScreen> {
 
     return Stack(
       children: [
-        Scaffold(
-          appBar: AppBar(title: Text('Kuburkan ${item.name}')),
+        PnScaffold(
+          activeModule: 1,
           body: SafeArea(
             child: Form(
               key: _formKey,
               child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+                padding: const EdgeInsets.fromLTRB(16, 28, 16, 32),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    PnHighlightedText(
+                      'Kuburkan ${item.name}',
+                      highlight: item.name,
+                      color: palette.highlight(PnTone.blood),
+                      style: PnType.heading(context),
+                    ),
+                    const SizedBox(height: 20),
                     Container(
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
-                        color: theme.colorScheme.surface,
-                        borderRadius: BorderRadius.circular(6),
-                        border: Border.all(color: palette.blood, width: 1.5),
+                        color: PnPalette.of(context).card,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: PnPalette.of(context).line, width: 1.5),
+                        boxShadow: [BoxShadow(color: PnPalette.of(context).shadow, offset: const Offset(4, 4))],
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,

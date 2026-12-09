@@ -155,12 +155,10 @@ class _HauntingWrappedCarouselState extends State<HauntingWrappedCarousel>
       child: Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: theme.colorScheme.surface,
+          color: PnPalette.of(context).card,
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(
-            color: activeTone.withValues(alpha: 0.6),
-            width: 1.5,
-          ),
+          border: Border.all(color: activeTone, width: 2),
+          boxShadow: [BoxShadow(color: activeTone, offset: const Offset(4, 4))],
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -347,11 +345,7 @@ class _WrappedSlideBody extends StatelessWidget {
               children: [
                 Text(
                   slide.headline,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    fontStyle:
-                        slide.isQuote ? FontStyle.italic : FontStyle.normal,
-                  ),
+                  style: theme.textTheme.headlineSmall?.copyWith(fontSize: 17, height: 1.25),
                 ),
                 const SizedBox(height: 6),
                 Text(

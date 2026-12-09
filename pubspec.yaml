@@ -39,6 +39,7 @@ dependencies:
   google_fonts: ^6.2.1
   flutter_map: ^8.4.0
   latlong2: ^0.10.1
+  shared_preferences: ^2.3.3
 
 dev_dependencies:
   flutter_test:
@@ -61,6 +62,31 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+
+  # Logo + nama aplikasi untuk layar login dan drawer (lihat lib/widgets/brand_lockup.dart).
+  assets:
+    - assets/branding/lockup-on-dark.png
+    - assets/branding/lockup-on-light.png
+    - assets/branding/icon-128.png
+    - assets/textures/
+    - assets/illustrations/
+
+  # Font situs (SIL OFL 1.1), dibundel supaya tidak perlu unduh saat runtime.
+  fonts:
+    - family: GrenzeGotisch
+      fonts:
+        - asset: assets/fonts/GrenzeGotisch-Bold.ttf
+          weight: 700
+    - family: Atkinson
+      fonts:
+        - asset: assets/fonts/AtkinsonHyperlegibleNext-Regular.ttf
+        - asset: assets/fonts/AtkinsonHyperlegibleNext-Bold.ttf
+          weight: 700
+    - family: SpaceMono
+      fonts:
+        - asset: assets/fonts/SpaceMono-Regular.ttf
+        - asset: assets/fonts/SpaceMono-Bold.ttf
+          weight: 700
 
   # To add assets to your application, add an assets section, like this:
   # assets:

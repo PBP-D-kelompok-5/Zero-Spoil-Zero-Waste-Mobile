@@ -10,6 +10,7 @@ class Guide {
   final String visualIndicator;
   final String author;
   final int totalUpvotes;
+  final bool isUpvoted;
   final String? createdAt;
   final String? updatedAt;
 
@@ -25,6 +26,7 @@ class Guide {
     required this.visualIndicator,
     required this.author,
     required this.totalUpvotes,
+    this.isUpvoted = false,
     this.createdAt,
     this.updatedAt,
   });
@@ -42,8 +44,39 @@ class Guide {
       visualIndicator: (json['visual_indicator'] ?? '').toString(),
       author: (json['author'] ?? '').toString(),
       totalUpvotes: (json['total_upvotes'] as num?)?.toInt() ?? 0,
+      isUpvoted: json['is_upvoted'] == true,
       createdAt: json['created_at']?.toString(),
       updatedAt: json['updated_at']?.toString(),
+    );
+  }
+
+  Guide copyWith({
+    String? title,
+    String? category,
+    String? categoryLabel,
+    String? preservationMethod,
+    String? content,
+    String? smellIndicator,
+    String? textureIndicator,
+    String? visualIndicator,
+    int? totalUpvotes,
+    bool? isUpvoted,
+  }) {
+    return Guide(
+      id: id,
+      title: title ?? this.title,
+      category: category ?? this.category,
+      categoryLabel: categoryLabel ?? this.categoryLabel,
+      preservationMethod: preservationMethod ?? this.preservationMethod,
+      content: content ?? this.content,
+      smellIndicator: smellIndicator ?? this.smellIndicator,
+      textureIndicator: textureIndicator ?? this.textureIndicator,
+      visualIndicator: visualIndicator ?? this.visualIndicator,
+      author: author,
+      totalUpvotes: totalUpvotes ?? this.totalUpvotes,
+      isUpvoted: isUpvoted ?? this.isUpvoted,
+      createdAt: createdAt,
+      updatedAt: updatedAt,
     );
   }
 }

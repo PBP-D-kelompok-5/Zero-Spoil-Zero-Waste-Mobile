@@ -3,6 +3,8 @@ import 'package:provider/provider.dart';
 
 import '../../core/api_client.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/pn/pn_page.dart';
+import '../../widgets/pn/pn_widgets.dart';
 import 'models/recipe.dart';
 import 'recipe_alchemist_service.dart';
 import 'recipe_form_screen.dart';
@@ -95,42 +97,51 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
     final diet = recipe.dietLabel;
     final steps = recipe.instructionSteps;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Detail resep'),
-        actions: [
-          if (recipe.isOwner) ...[
-            IconButton(
-              key: const Key('recipe-detail-edit'),
-              tooltip: 'Ubah resep',
-              onPressed: _busy ? null : _edit,
-              icon: const Icon(Icons.edit_outlined),
-            ),
-            IconButton(
-              key: const Key('recipe-detail-delete'),
-              tooltip: 'Hapus resep',
-              onPressed: _busy ? null : _delete,
-              icon: const Icon(Icons.delete_outline),
-            ),
-          ],
-        ],
-      ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+    return PnScaffold(
+      activeModule: 2,
+      body: PnPageList(
         children: [
-          if (recipe.hasImage) ...[
-            Center(child: RecipeThumbnail(url: recipe.imageUrl, size: 160)),
-            const SizedBox(height: 16),
-          ],
+          Row(
+            children: [
+              Expanded(child: Text('Detail resep', style: PnType.label(context, color: palette.hex, size: 12))),
+              if (recipe.isOwner) ...[
+                Tooltip(
+                  message: 'Ubah resep',
+                  child: OutlinedButton(
+                    key: const Key('recipe-detail-edit'),
+                    style: OutlinedButton.styleFrom(minimumSize: const Size(0, 38)),
+                    onPressed: _busy ? null : _edit,
+                    child: const Text('Ubah'),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Tooltip(
+                  message: 'Hapus resep',
+                  child: TextButton(
+                    key: const Key('recipe-detail-delete'),
+                    style: TextButton.styleFrom(foregroundColor: palette.blood),
+                    onPressed: _busy ? null : _delete,
+                    child: const Text('Hapus'),
+                  ),
+                ),
+              ],
+            ],
+          ),
+          const SizedBox(height: 18),
+          if (recipe.hasImage)
+            Center(child: RecipeThumbnail(url: recipe.imageUrl, size: 160))
+          else
+            Center(child: PnHalftone(illustration: 'recipe_alchemist', color: palette.hex, size: 140)),
+          const SizedBox(height: 16),
           Text(
             recipe.title,
             key: const Key('recipe-detail-title'),
-            style: theme.textTheme.headlineSmall,
+            style: PnType.heading(context, size: 32),
           ),
           if (recipe.username.isNotEmpty)
             Text(
               'oleh ${recipe.username}',
-              style: theme.textTheme.bodyMedium?.copyWith(color: palette.muted),
+              style: AppTheme.mono(context).copyWith(color: palette.muted, fontSize: 12),
             ),
           const SizedBox(height: 12),
           Wrap(
@@ -157,7 +168,7 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
             ),
           ],
           const SizedBox(height: 24),
-          Text('Bahan', style: theme.textTheme.titleMedium),
+          Text('Bahan', style: theme.textTheme.titleLarge),
           const SizedBox(height: 8),
           for (final line in recipe.ingredientList)
             Padding(
@@ -165,13 +176,13 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('•  '),
+                  Text('•  ', style: TextStyle(color: palette.hex, fontWeight: FontWeight.w700)),
                   Expanded(child: Text(line, style: theme.textTheme.bodyMedium)),
                 ],
               ),
             ),
           const SizedBox(height: 24),
-          Text('Langkah memasak', style: theme.textTheme.titleMedium),
+          Text('Langkah memasak', style: theme.textTheme.titleLarge),
           const SizedBox(height: 8),
           if (steps.isEmpty)
             Text(
@@ -188,7 +199,10 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    SizedBox(width: 28, child: Text('${i + 1}.')),
+                    SizedBox(
+                      width: 30,
+                      child: Text('${i + 1}.', style: theme.textTheme.titleLarge?.copyWith(color: palette.hex, fontSize: 18)),
+                    ),
                     Expanded(
                       child: Text(steps[i], style: theme.textTheme.bodyMedium),
                     ),

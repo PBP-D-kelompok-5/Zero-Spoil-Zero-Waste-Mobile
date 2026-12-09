@@ -16,10 +16,11 @@ class RecipeTag extends StatelessWidget {
   Widget build(BuildContext context) {
     final tint = color ?? PnPalette.of(context).muted;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
       decoration: BoxDecoration(
-        border: Border.all(color: tint),
-        borderRadius: BorderRadius.circular(4),
+        color: tint.withValues(alpha: 0.1),
+        border: Border.all(color: tint, width: 1.5),
+        borderRadius: BorderRadius.circular(3),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -30,7 +31,7 @@ class RecipeTag extends StatelessWidget {
           ],
           Text(
             label,
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(color: tint),
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(color: tint, fontWeight: FontWeight.w700),
           ),
         ],
       ),

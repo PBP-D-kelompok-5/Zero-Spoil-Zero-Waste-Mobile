@@ -136,86 +136,97 @@ class _RecipeSearchViewState extends State<RecipeSearchView>
     final palette = PnPalette.of(context);
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
       children: [
-        TextField(
-          key: const Key('recipe-search-ingredients'),
-          controller: _ingredients,
-          textInputAction: TextInputAction.search,
-          onSubmitted: (_) => _search(),
-          decoration: const InputDecoration(
-            labelText: 'Bahan yang kamu punya',
-            hintText: 'telur, nasi, bayam',
-            prefixIcon: Icon(Icons.search),
-          ),
-        ),
-        SwitchListTile(
-          key: const Key('recipe-search-pantry'),
-          contentPadding: EdgeInsets.zero,
-          title: const Text('Pakai bahan dari Death Clock'),
-          subtitle: loggedIn
-              ? null
-              : Text(
-                  'Masuk untuk memakai inventarismu.',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: palette.muted,
+        Card(
+          margin: EdgeInsets.zero,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(18, 22, 18, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextField(
+                  key: const Key('recipe-search-ingredients'),
+                  controller: _ingredients,
+                  textInputAction: TextInputAction.search,
+                  onSubmitted: (_) => _search(),
+                  decoration: const InputDecoration(
+                    labelText: 'Bahan tambahan',
+                    hintText: 'telur, nasi, bayam',
                   ),
                 ),
-          value: loggedIn && _usePantry,
-          onChanged: loggedIn ? (value) => setState(() => _usePantry = value) : null,
-        ),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: DropdownButtonFormField<int?>(
-                key: const Key('recipe-search-time'),
-                initialValue: _maxMinutes,
-                isExpanded: true,
-                decoration: const InputDecoration(labelText: 'Waktu masak'),
-                items: [
-                  const DropdownMenuItem<int?>(
-                    value: null,
-                    child: Text('Bebas'),
-                  ),
-                  for (final minutes in _timeChoices)
-                    DropdownMenuItem<int?>(
-                      value: minutes,
-                      child: Text('≤ ${formatCookTime(minutes)}'),
+                const SizedBox(height: 18),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: DropdownButtonFormField<int?>(
+                        key: const Key('recipe-search-time'),
+                        initialValue: _maxMinutes,
+                        isExpanded: true,
+                        decoration: const InputDecoration(labelText: 'Maks. waktu masak'),
+                        items: [
+                          const DropdownMenuItem<int?>(
+                            value: null,
+                            child: Text('Bebas'),
+                          ),
+                          for (final minutes in _timeChoices)
+                            DropdownMenuItem<int?>(
+                              value: minutes,
+                              child: Text('≤ ${formatCookTime(minutes)}'),
+                            ),
+                        ],
+                        onChanged: (value) => setState(() => _maxMinutes = value),
+                      ),
                     ),
-                ],
-                onChanged: (value) => setState(() => _maxMinutes = value),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: DropdownButtonFormField<RecipeDiet?>(
-                key: const Key('recipe-search-diet'),
-                initialValue: _diet,
-                isExpanded: true,
-                decoration: const InputDecoration(labelText: 'Diet'),
-                items: [
-                  const DropdownMenuItem<RecipeDiet?>(
-                    value: null,
-                    child: Text('Semua diet'),
-                  ),
-                  for (final diet in RecipeDiet.values)
-                    DropdownMenuItem<RecipeDiet?>(
-                      value: diet,
-                      child: Text(diet.label, overflow: TextOverflow.ellipsis),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: DropdownButtonFormField<RecipeDiet?>(
+                        key: const Key('recipe-search-diet'),
+                        initialValue: _diet,
+                        isExpanded: true,
+                        decoration: const InputDecoration(labelText: 'Preferensi diet'),
+                        items: [
+                          const DropdownMenuItem<RecipeDiet?>(
+                            value: null,
+                            child: Text('Semua diet'),
+                          ),
+                          for (final diet in RecipeDiet.values)
+                            DropdownMenuItem<RecipeDiet?>(
+                              value: diet,
+                              child: Text(diet.label, overflow: TextOverflow.ellipsis),
+                            ),
+                        ],
+                        onChanged: (value) => setState(() => _diet = value),
+                      ),
                     ),
-                ],
-                onChanged: (value) => setState(() => _diet = value),
-              ),
+                  ],
+                ),
+                const SizedBox(height: 22),
+                FilledButton(
+                  key: const Key('recipe-search-submit'),
+                  onPressed: _loading ? null : _search,
+                  child: Text(_loading ? 'Mencari…' : 'Cari resep'),
+                ),
+                const SizedBox(height: 6),
+                SwitchListTile(
+                  key: const Key('recipe-search-pantry'),
+                  contentPadding: EdgeInsets.zero,
+                  title: Text('Pakai bahan dari Death Clock', style: theme.textTheme.bodyMedium),
+                  subtitle: loggedIn
+                      ? null
+                      : Text(
+                          'Masuk untuk memakai inventarismu.',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: palette.muted,
+                          ),
+                        ),
+                  value: loggedIn && _usePantry,
+                  onChanged: loggedIn ? (value) => setState(() => _usePantry = value) : null,
+                ),
+              ],
             ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        FilledButton.icon(
-          key: const Key('recipe-search-submit'),
-          onPressed: _loading ? null : _search,
-          icon: const Icon(Icons.science_outlined),
-          label: Text(_loading ? 'Mencari…' : 'Cari resep'),
+          ),
         ),
         if (_hint case final hint?) ...[
           const SizedBox(height: 12),
@@ -305,7 +316,7 @@ class _SectionTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(top: 8, bottom: 12),
-    child: Text(text, style: Theme.of(context).textTheme.titleSmall),
+    child: Text(text, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 19)),
   );
 }
 
@@ -327,8 +338,15 @@ class _Banner extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        border: Border.all(color: color, width: 1.5),
-        borderRadius: BorderRadius.circular(6),
+        color: PnPalette.of(context).card,
+        border: Border(
+          left: BorderSide(color: color, width: 6),
+          top: BorderSide(color: color, width: 1.5),
+          right: BorderSide(color: color, width: 1.5),
+          bottom: BorderSide(color: color, width: 1.5),
+        ),
+        borderRadius: BorderRadius.circular(4),
+        boxShadow: [BoxShadow(color: color.withValues(alpha: 0.55), offset: const Offset(3, 3))],
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,

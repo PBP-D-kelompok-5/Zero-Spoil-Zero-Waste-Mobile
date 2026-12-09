@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../theme/app_theme.dart';
 import '../../core/api_client.dart';
 import '../../screens/login_screen.dart';
+import '../../theme/app_theme.dart';
+import '../../widgets/pn/pn_page.dart';
 import 'dead_drop_form_screen.dart';
 import 'dead_drop_service.dart';
 import 'models/food_listing.dart';
@@ -181,8 +182,8 @@ class _DeadDropDetailScreenState extends State<DeadDropDetailScreen> {
           navigator.pop(_changedStatus);
         }
       },
-      child: Scaffold(
-        appBar: AppBar(title: const Text('Detail makanan')),
+      child: PnScaffold(
+        activeModule: 3,
         body: FutureBuilder<FoodListing>(
           future: _listing,
           builder: (context, snapshot) {
@@ -236,6 +237,11 @@ class _DeadDropDetailScreenState extends State<DeadDropDetailScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                Text(
+                  'Detail makanan',
+                  style: PnType.label(context, color: palette.ember, size: 12),
+                ),
+                const SizedBox(height: 8),
                 // Hero card
                 Card(
                   margin: EdgeInsets.zero,

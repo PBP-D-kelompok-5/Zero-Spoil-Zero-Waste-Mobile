@@ -127,12 +127,13 @@ class _DeadDropMapCardState extends State<DeadDropMapCard> {
                       Text(
                         'PETA KOMUNITAS',
                         style: theme.textTheme.labelSmall?.copyWith(
-                          color: palette.muted,
+                          color: palette.ember,
+                          fontWeight: FontWeight.w700,
                           letterSpacing: 0.8,
                         ),
                       ),
                       const SizedBox(height: 2),
-                      Text(heading, style: theme.textTheme.titleMedium),
+                      Text(heading, style: theme.textTheme.titleLarge?.copyWith(fontSize: 18)),
                     ],
                   ),
                 ),
@@ -142,8 +143,9 @@ class _DeadDropMapCardState extends State<DeadDropMapCard> {
                     vertical: 4,
                   ),
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(999),
-                    border: Border.all(color: palette.frost),
+                    color: palette.frost.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(3),
+                    border: Border.all(color: palette.frost, width: 1.5),
                   ),
                   child: Text(
                     'OpenStreetMap',
@@ -155,20 +157,17 @@ class _DeadDropMapCardState extends State<DeadDropMapCard> {
               ],
             ),
             const SizedBox(height: 10),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(6),
-              child: Container(
-                key: const Key('dead-drop-map'),
-                height: 220,
-                decoration: BoxDecoration(
-                  border: Border.all(
-                    color: theme.colorScheme.outlineVariant.withValues(
-                      alpha: 0.6,
-                    ),
-                  ),
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: FlutterMap(
+            Container(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(4),
+                border: Border.all(color: palette.line, width: 1.5),
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(3),
+                child: SizedBox(
+                  key: const Key('dead-drop-map'),
+                  height: 220,
+                  child: FlutterMap(
                   key: ValueKey(_cameraSignature(validListings)),
                   options: _buildMapOptions(validListings),
                   children: [
@@ -213,6 +212,7 @@ class _DeadDropMapCardState extends State<DeadDropMapCard> {
                   ],
                 ),
               ),
+            ),
             ),
             if (_selectedListing != null) ...[
               const SizedBox(height: 10),

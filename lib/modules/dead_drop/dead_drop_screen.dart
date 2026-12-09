@@ -2,9 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:provider/provider.dart';
 
-import '../../../theme/app_theme.dart';
 import '../../core/api_client.dart';
 import '../../screens/login_screen.dart';
+import '../../theme/app_theme.dart';
+import '../../widgets/pn/pn_page.dart';
 import 'dead_drop_detail_screen.dart';
 import 'dead_drop_form_screen.dart';
 import 'dead_drop_service.dart';
@@ -72,6 +73,17 @@ class _DeadDropScreenState extends State<DeadDropScreen> {
       _listings = _loadListings();
     });
     _refreshSummary();
+  }
+
+  Future<void> _refreshBoard() async {
+    final future = _loadListings();
+    setState(() {
+      _listings = future;
+    });
+    await Future.wait([
+      future.then<void>((_) {}, onError: (_) {}),
+      _refreshSummary(),
+    ]);
   }
 
   Future<void> _openDetail(int listingId) async {
@@ -265,8 +277,8 @@ class _DeadDropScreenState extends State<DeadDropScreen> {
     final theme = Theme.of(context);
     final palette = PnPalette.of(context);
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('The Dead Drop')),
+    return PnScaffold(
+      activeModule: 3,
       floatingActionButton: FloatingActionButton.extended(
         key: Key(
           api.isLoggedIn ? 'dd-create-button' : 'dd-guest-share-button',
@@ -347,27 +359,35 @@ class _DeadDropScreenState extends State<DeadDropScreen> {
                 final listings = snapshot.data ?? [];
                 final showMap = _activeStatus != 'claimed';
 
-                return ListView(
-                  padding: const EdgeInsets.only(bottom: 92),
-                  children: [
-                    _buildSectionIntro(context, listings.length),
-                    if (showMap)
-                      DeadDropMapCard(
-                        status: _activeStatus,
-                        listings: listings,
-                        tileProvider: widget.tileProvider,
-                        onSelectListing: (listing) => _openDetail(listing.id),
-                      ),
-                    if (listings.isEmpty)
-                      _buildEmptyState(context, api.isLoggedIn)
-                    else
-                      ...listings.map(
-                        (listing) => DeadDropListingCard(
-                          listing: listing,
-                          onTap: () => _openDetail(listing.id),
+                return RefreshIndicator(
+                  onRefresh: _refreshBoard,
+                  child: ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.only(bottom: 92),
+                    children: [
+                      _buildSectionIntro(context, listings.length),
+                      if (showMap)
+                        DeadDropMapCard(
+                          status: _activeStatus,
+                          listings: listings,
+                          tileProvider: widget.tileProvider,
+                          onSelectListing: (listing) => _openDetail(listing.id),
                         ),
+                      if (listings.isEmpty)
+                        _buildEmptyState(context, api.isLoggedIn)
+                      else
+                        ...listings.map(
+                          (listing) => DeadDropListingCard(
+                            listing: listing,
+                            onTap: () => _openDetail(listing.id),
+                          ),
+                        ),
+                      const Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 16),
+                        child: PnFooter(),
                       ),
-                  ],
+                    ],
+                  ),
                 );
               },
             ),

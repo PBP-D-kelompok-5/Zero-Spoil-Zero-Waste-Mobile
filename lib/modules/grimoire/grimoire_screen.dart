@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/api_client.dart';
+import '../../theme/app_theme.dart';
+import '../../widgets/pn/pn_page.dart';
 import 'grimoire_detail_screen.dart';
+import 'grimoire_form_screen.dart';
 import 'models/guide.dart';
 import 'widgets/grimoire_guide_card.dart';
 
@@ -82,113 +85,142 @@ class _GrimoireScreenState extends State<GrimoireScreen> {
     }
   }
 
+  Future<void> _openCreateForm() async {
+    final created = await Navigator.of(context).push<Guide>(
+      MaterialPageRoute(builder: (_) => const GrimoireFormScreen()),
+    );
+    if (created != null && mounted) {
+      _fetchGuides();
+    }
+  }
+
+  Future<void> _openGuide(Guide guide) async {
+    final changed = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => GrimoireDetailScreen(guideId: guide.id, initialGuide: guide),
+      ),
+    );
+    if (changed == true && mounted) {
+      _fetchGuides();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Preservation Grimoire')),
-      body: Column(
+    final theme = Theme.of(context);
+    final palette = PnPalette.of(context);
+    return PnScaffold(
+      activeModule: 5,
+      body: PnPageList(
+        onRefresh: _fetchGuides,
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-            child: TextField(
-              controller: _searchController,
-              textInputAction: TextInputAction.search,
-              onChanged: (_) => setState(() {}),
-              onSubmitted: (_) => _fetchGuides(),
-              decoration: InputDecoration(
-                hintText: 'Cari judul, metode, atau isi panduan...',
-                prefixIcon: const Icon(Icons.search),
-                suffixIcon: _searchController.text.isNotEmpty
-                    ? IconButton(
-                        icon: const Icon(Icons.clear),
-                        onPressed: () {
-                          _searchController.clear();
-                          _fetchGuides();
-                        },
-                      )
-                    : null,
-                border: const OutlineInputBorder(),
+          PnHero(
+            title: 'Grimoire pengawetan & smell test',
+            tone: PnTone.frost,
+            titleSize: 34,
+            lead: 'Panduan komunitas untuk menyimpan bahan lebih lama dan menilai kelayakannya lewat bau, '
+                'tekstur, dan tampilan.',
+            actions: [
+              FilledButton(
+                key: const Key('grimoire-create'),
+                onPressed: _openCreateForm,
+                child: const Text('+ Tulis panduan'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 28),
+          Card(
+            margin: EdgeInsets.zero,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(18, 22, 18, 18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  TextField(
+                    controller: _searchController,
+                    textInputAction: TextInputAction.search,
+                    onChanged: (_) => setState(() {}),
+                    onSubmitted: (_) => _fetchGuides(),
+                    decoration: InputDecoration(
+                      labelText: 'Cari panduan',
+                      hintText: 'Cari bahan, judul, atau metode…',
+                      suffixIcon: _searchController.text.isNotEmpty
+                          ? IconButton(
+                              icon: const Icon(Icons.clear),
+                              onPressed: () {
+                                _searchController.clear();
+                                _fetchGuides();
+                              },
+                            )
+                          : null,
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  Text('KATEGORI', style: PnType.label(context)),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final entry in _categories.entries)
+                        ChoiceChip(
+                          label: Text(entry.value),
+                          selected: _selectedCategory == entry.key,
+                          selectedColor: palette.highlight(PnTone.frost),
+                          onSelected: (_) {
+                            setState(() => _selectedCategory = entry.key);
+                            _fetchGuides();
+                          },
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 18),
+                  OutlinedButton(
+                    key: const Key('grimoire-search-submit'),
+                    onPressed: _fetchGuides,
+                    child: const Text('Cari'),
+                  ),
+                ],
               ),
             ),
           ),
-          SizedBox(
-            height: 44,
-            child: ListView.separated(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              scrollDirection: Axis.horizontal,
-              itemCount: _categories.length,
-              separatorBuilder: (_, __) => const SizedBox(width: 8),
-              itemBuilder: (context, index) {
-                final entry = _categories.entries.elementAt(index);
-                final selected = _selectedCategory == entry.key;
-                return ChoiceChip(
-                  label: Text(entry.value),
-                  selected: selected,
-                  onSelected: (_) {
-                    setState(() => _selectedCategory = entry.key);
-                    _fetchGuides();
-                  },
-                );
-              },
-            ),
-          ),
-          const SizedBox(height: 8),
-          Expanded(
-            child: _isLoading
-                ? const Center(child: CircularProgressIndicator())
-                : _error != null
-                    ? Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(_error!, textAlign: TextAlign.center),
-                              const SizedBox(height: 12),
-                              ElevatedButton(
-                                onPressed: _fetchGuides,
-                                child: const Text('Coba Lagi'),
-                              ),
-                            ],
-                          ),
-                        ),
-                      )
-                    : _guides.isEmpty
-                        ? RefreshIndicator(
-                            onRefresh: _fetchGuides,
-                            child: ListView(
-                              children: const [
-                                SizedBox(height: 120),
-                                Center(
-                                  child: Text('Belum ada panduan Grimoire.'),
-                                ),
-                              ],
-                            ),
-                          )
-                        : RefreshIndicator(
-                            onRefresh: _fetchGuides,
-                            child: ListView.builder(
-                              padding: const EdgeInsets.all(16),
-                              itemCount: _guides.length,
-                              itemBuilder: (context, index) {
-                                final guide = _guides[index];
-                                return GrimoireGuideCard(
-                                  guide: guide,
-                                  onTap: () {
-                                    Navigator.of(context).push(
-                                      MaterialPageRoute(
-                                        builder: (_) => GrimoireDetailScreen(
-                                          guideId: guide.id,
-                                          initialGuide: guide,
-                                        ),
-                                      ),
-                                    );
-                                  },
-                                );
-                              },
-                            ),
-                          ),
-          ),
+          const SizedBox(height: 28),
+          if (_isLoading)
+            const Padding(
+              padding: EdgeInsets.all(32),
+              child: Center(child: CircularProgressIndicator()),
+            )
+          else if (_error != null)
+            Card(
+              margin: EdgeInsets.zero,
+              child: Padding(
+                padding: const EdgeInsets.all(22),
+                child: Column(
+                  children: [
+                    Text(_error!, textAlign: TextAlign.center, style: theme.textTheme.bodyMedium),
+                    const SizedBox(height: 14),
+                    ElevatedButton(
+                      onPressed: _fetchGuides,
+                      child: const Text('Coba Lagi'),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          else if (_guides.isEmpty)
+            Card(
+              margin: EdgeInsets.zero,
+              child: Padding(
+                padding: const EdgeInsets.all(22),
+                child: Text(
+                  'Belum ada panduan Grimoire.',
+                  style: theme.textTheme.bodyMedium?.copyWith(color: palette.muted),
+                ),
+              ),
+            )
+          else
+            for (final guide in _guides)
+              GrimoireGuideCard(guide: guide, onTap: () => _openGuide(guide)),
         ],
       ),
     );

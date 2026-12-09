@@ -23,6 +23,9 @@ Future<FakeRecipeServer> _open(
 }
 
 Future<void> _openTab(WidgetTester tester, String label) async {
+  // Tab berbentuk tombol bisa ada di luar layar sempit; geser dulu ke tab itu.
+  await tester.ensureVisible(find.widgetWithText(Tab, label));
+  await tester.pumpAndSettle();
   await tester.tap(find.widgetWithText(Tab, label));
   await tester.pumpAndSettle();
 }
@@ -41,8 +44,8 @@ void main() {
   ) async {
     final server = await _open(tester);
 
-    expect(find.widgetWithText(Tab, 'Cari'), findsOneWidget);
-    expect(find.widgetWithText(Tab, 'Koleksi Saya'), findsOneWidget);
+    expect(find.widgetWithText(Tab, 'Cari resep'), findsOneWidget);
+    expect(find.widgetWithText(Tab, 'Koleksi saya'), findsOneWidget);
     expect(find.widgetWithText(Tab, 'Komunitas'), findsOneWidget);
     expect(find.byKey(const Key('recipe-search-submit')), findsOneWidget);
     // Daftar baru dimuat saat tab-nya dibuka.
@@ -54,7 +57,7 @@ void main() {
   ) async {
     final server = await _open(tester, loggedIn: false);
 
-    await _openTab(tester, 'Koleksi Saya');
+    await _openTab(tester, 'Koleksi saya');
     expect(
       find.textContaining('Koleksi resep bersifat pribadi'),
       findsOneWidget,
@@ -78,7 +81,7 @@ void main() {
   ) async {
     final server = await _open(tester);
 
-    await _openTab(tester, 'Koleksi Saya');
+    await _openTab(tester, 'Koleksi saya');
 
     expect(_scopes(server), ['mine']);
     expect(find.byKey(const Key('recipe-card-1')), findsOneWidget);
@@ -116,7 +119,7 @@ void main() {
   ) async {
     await _open(tester, server: FakeRecipeServer(recipes: []));
 
-    await _openTab(tester, 'Koleksi Saya');
+    await _openTab(tester, 'Koleksi saya');
     expect(find.textContaining('Koleksimu masih kosong'), findsOneWidget);
 
     await _openTab(tester, 'Komunitas');
@@ -146,7 +149,7 @@ void main() {
     tester,
   ) async {
     final server = await _open(tester);
-    await _openTab(tester, 'Koleksi Saya');
+    await _openTab(tester, 'Koleksi saya');
 
     await tester.tap(find.byKey(const Key('recipe-add')));
     await tester.pumpAndSettle();
@@ -175,7 +178,7 @@ void main() {
     tester,
   ) async {
     final server = await _open(tester);
-    await _openTab(tester, 'Koleksi Saya');
+    await _openTab(tester, 'Koleksi saya');
 
     await tester.tap(find.byKey(const Key('recipe-card-3')));
     await tester.pumpAndSettle();
@@ -193,4 +196,4 @@ void main() {
     expect(find.byKey(const Key('recipe-card-3')), findsNothing);
     expect(find.byKey(const Key('recipe-card-1')), findsOneWidget);
   });
-}
+}

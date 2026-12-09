@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../theme/app_theme.dart';
+import '../../../widgets/pn/pn_widgets.dart';
 import '../models/graveyard_analytics.dart';
 import '../models/graveyard_item.dart';
 
@@ -43,20 +44,26 @@ class GraveyardSummaryCard extends StatelessWidget {
             ],
           )
         else ...[
-          Row(
-            children: [
-              Expanded(child: tiles[0]),
-              const SizedBox(width: 10),
-              Expanded(child: tiles[1]),
-            ],
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: tiles[0]),
+                const SizedBox(width: 12),
+                Expanded(child: tiles[1]),
+              ],
+            ),
           ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(child: tiles[2]),
-              const SizedBox(width: 10),
-              Expanded(child: tiles[3]),
-            ],
+          const SizedBox(height: 12),
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: tiles[2]),
+                const SizedBox(width: 12),
+                Expanded(child: tiles[3]),
+              ],
+            ),
           ),
         ],
         if (server != null && server.categoryBreakdown.isNotEmpty) ...[
@@ -88,20 +95,22 @@ class GraveyardSummaryCard extends StatelessWidget {
         value: topCat?.label ?? '—',
         subtitle: topCat != null
             ? 'Terbuang ${topCat.count} kali'
-            : 'Belum ada catatan',
+            : 'Belum ada catatan limbah',
         accent: palette.ember,
       ),
       _MetricTile(
         label: 'TOTAL KERUGIAN UANG',
         value: formatRupiah(server.totalLoss),
-        subtitle: 'Dari total ${server.totalItems} bahan',
+        subtitle: 'Dari total ${server.totalItems} bahan terbuang',
         accent: palette.blood,
+        valueColor: palette.blood,
       ),
       _MetricTile(
         label: 'JEJAK KARBON (CO₂e)',
         value: '${server.totalCarbonKg.toStringAsFixed(2)} kg',
-        subtitle: 'Bobot: ~${server.totalWeightKg.toStringAsFixed(2)} kg',
+        subtitle: 'Bobot sampah bersih: ~${server.totalWeightKg.toStringAsFixed(2)} kg',
         accent: palette.frost,
+        valueColor: palette.frost,
       ),
     ];
   }
@@ -124,11 +133,13 @@ class GraveyardSummaryCard extends StatelessWidget {
         label: 'TOTAL KERUGIAN',
         value: formatRupiah(totalLoss),
         accent: palette.blood,
+        valueColor: palette.blood,
       ),
       _MetricTile(
         label: 'JEJAK KARBON',
         value: '${totalCarbon.toStringAsFixed(2)} kg CO₂e',
         accent: palette.frost,
+        valueColor: palette.frost,
       ),
       _MetricTile(
         label: 'BOBOT LIMBAH',
@@ -145,6 +156,7 @@ class _MetricTile extends StatelessWidget {
     required this.value,
     required this.accent,
     this.subtitle,
+    this.valueColor,
   });
 
   final String label;
@@ -152,62 +164,65 @@ class _MetricTile extends StatelessWidget {
   final Color accent;
   final String? subtitle;
 
+  /// Warna angka; bawaan tinta biasa (seperti `dc-tile` situs).
+  final Color? valueColor;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final palette = PnPalette.of(context);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
       decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: accent.withValues(alpha: 0.6), width: 1.5),
+        color: palette.card,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: palette.line, width: 1.5),
+        boxShadow: [BoxShadow(color: palette.shadow, offset: const Offset(4, 4))],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                width: 7,
-                height: 7,
-                decoration: BoxDecoration(color: accent, shape: BoxShape.circle),
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Container(
+                  width: 8,
+                  height: 8,
+                  decoration: BoxDecoration(color: accent, shape: BoxShape.circle),
+                ),
               ),
-              const SizedBox(width: 6),
+              const SizedBox(width: 7),
               Expanded(
                 child: Text(
                   label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: palette.muted,
-                    letterSpacing: 0.8,
+                  style: AppTheme.mono(context).copyWith(
+                    color: accent,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.6,
                   ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 10),
           Text(
             value,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: AppTheme.mono(context).copyWith(
-              color: accent,
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
+            style: theme.textTheme.displaySmall?.copyWith(
+              color: valueColor ?? palette.ink,
+              fontSize: 28,
+              height: 1.0,
             ),
           ),
           if (subtitle != null) ...[
-            const SizedBox(height: 4),
+            const SizedBox(height: 6),
             Text(
               subtitle!,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: palette.muted,
-                fontSize: 11,
-              ),
+              style: theme.textTheme.bodySmall?.copyWith(color: palette.muted, fontSize: 12.5),
             ),
           ],
         ],
@@ -232,13 +247,12 @@ class _CategoryBreakdownCard extends StatelessWidget {
 
     return Container(
       key: const Key('graveyard-category-breakdown'),
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(
-          color: theme.colorScheme.outline.withValues(alpha: 0.45),
-        ),
+        color: palette.card,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: palette.line, width: 1.5),
+        boxShadow: [BoxShadow(color: palette.shadow, offset: const Offset(4, 4))],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -267,14 +281,10 @@ class _CategoryBreakdownCard extends StatelessWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   flex: 4,
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(3),
-                    child: LinearProgressIndicator(
-                      value: breakdown[i].count / maxCount,
-                      minHeight: 6,
-                      color: palette.ember,
-                      backgroundColor: palette.raised,
-                    ),
+                  child: PnMeter(
+                    value: breakdown[i].count / maxCount,
+                    color: palette.ember,
+                    height: 12,
                   ),
                 ),
                 const SizedBox(width: 8),

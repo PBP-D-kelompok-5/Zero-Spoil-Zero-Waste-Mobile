@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../theme/app_theme.dart';
 import '../../core/api_client.dart';
+import '../../theme/app_theme.dart';
+import '../../widgets/pn/pn_page.dart';
 import 'dead_drop_service.dart';
 import 'models/food_listing.dart';
 import 'models/food_listing_draft.dart';
@@ -79,7 +80,6 @@ class _DeadDropFormScreenState extends State<DeadDropFormScreen> {
       hintText: hintText,
       errorText: errorText,
       suffixIcon: suffixIcon,
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(6)),
     );
   }
 
@@ -250,15 +250,20 @@ class _DeadDropFormScreenState extends State<DeadDropFormScreen> {
     final pickupError = _pickupTimeError ?? _fieldError('pickup_time');
     final geocodeTone = _geocodeIsError ? palette.blood : palette.frost;
 
-    return Scaffold(
-      appBar: AppBar(title: Text(_isEdit ? 'Edit listing' : 'Bagikan Makanan')),
+    return PnScaffold(
+      activeModule: 3,
       body: Form(
         key: _formKey,
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+          padding: const EdgeInsets.fromLTRB(16, 20, 16, 32),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              Text(
+                _isEdit ? 'Edit listing' : 'Bagikan Makanan',
+                style: PnType.heading(context),
+              ),
+              const SizedBox(height: 16),
               // Section 1: Informasi Makanan
               _FormSectionCard(
                 title: '1. INFORMASI MAKANAN',

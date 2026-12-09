@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/api_client.dart';
+import '../../widgets/pn/pn_page.dart';
 import 'models/recipe.dart';
 import 'models/recipe_choices.dart';
 import 'models/recipe_draft.dart';
@@ -112,13 +113,15 @@ class _RecipeFormScreenState extends State<RecipeFormScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text(_isEdit ? 'Ubah resep' : 'Tulis resep')),
+    return PnScaffold(
+      activeModule: 2,
       body: Form(
         key: _formKey,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+        child: PnPageList(
+          footer: false,
           children: [
+            Text(_isEdit ? 'Ubah resep' : 'Tulis resep', style: PnType.heading(context)),
+            const SizedBox(height: 24),
             TextFormField(
               key: const Key('recipe-form-title'),
               controller: _title,

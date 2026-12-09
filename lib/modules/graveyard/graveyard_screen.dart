@@ -5,6 +5,8 @@ import 'package:provider/provider.dart';
 
 import '../../core/api_client.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/pn/pn_page.dart';
+import '../../widgets/pn/pn_widgets.dart';
 import '../../widgets/login_required.dart';
 import '../death_clock/death_clock_screen.dart';
 import 'graveyard_controller.dart';
@@ -30,11 +32,15 @@ class GraveyardScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final api = context.watch<ApiClient>();
     if (!api.isLoggedIn) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('The Graveyard')),
-        body: const LoginRequired(
-          message:
-              'Data riwayat limbah bersifat pribadi. Masuk dulu untuk melihatnya.',
+      return const PnScaffold(
+        activeModule: 4,
+        body: LoginRequired(
+          title: 'Setiap bahan yang terbuang meninggalkan jejak.',
+          highlight: 'meninggalkan jejak.',
+          tone: PnTone.blood,
+          message: 'Graveyard mencatat bahan yang gagal diselamatkan, lalu menghitung kerugian uang dan estimasi '
+              'emisi CO₂-nya. Data riwayat limbah bersifat pribadi. Masuk dulu untuk melihatnya.',
+          aside: _GuestBenefits(),
         ),
       );
     }
@@ -342,408 +348,333 @@ class _GraveyardViewState extends State<_GraveyardView> {
     final controller = context.watch<GraveyardController>();
     final theme = Theme.of(context);
     final palette = PnPalette.of(context);
+    final items = controller.items;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('The Graveyard'),
-        actions: [
-          IconButton(
-            onPressed: controller.loading ? null : controller.loadAll,
-            icon: const Icon(Icons.refresh),
-            tooltip: 'Muat ulang',
-          ),
-        ],
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        key: const Key('graveyard-add-fab'),
-        backgroundColor: palette.blood,
-        foregroundColor: theme.colorScheme.onError,
-        onPressed: () => _openCreateForm(controller),
-        icon: const Icon(Icons.add),
-        label: const Text('Catat Limbah'),
-      ),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-            child: Column(
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        key: const Key('graveyard-search'),
-                        controller: _searchController,
-                        textInputAction: TextInputAction.search,
-                        onSubmitted: (value) {
-                          _searchDebounce?.cancel();
-                          controller.setSearchQuery(value);
-                        },
-                        onChanged: (value) {
-                          _searchDebounce?.cancel();
-                          setState(() {});
-                          _searchDebounce = Timer(
-                            const Duration(milliseconds: 300),
-                            () {
-                              if (mounted) controller.setSearchQuery(value);
-                            },
-                          );
-                        },
-                        decoration: InputDecoration(
-                          hintText: 'Cari nama bahan atau catatan...',
-                          prefixIcon: const Icon(Icons.search),
-                          suffixIcon: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              if (_searchController.text.isNotEmpty)
-                                IconButton(
-                                  onPressed: () {
-                                    _searchDebounce?.cancel();
-                                    _searchController.clear();
-                                    controller.setSearchQuery('');
-                                    setState(() {});
-                                  },
-                                  icon: const Icon(Icons.clear),
-                                  tooltip: 'Bersihkan pencarian',
-                                ),
-                              IconButton(
-                                key: const Key('graveyard-search-submit'),
-                                onPressed: () {
-                                  _searchDebounce?.cancel();
-                                  controller.setSearchQuery(
-                                    _searchController.text,
-                                  );
-                                },
-                                icon: const Icon(Icons.arrow_forward),
-                                tooltip: 'Cari',
-                              ),
-                            ],
-                          ),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 10,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    OutlinedButton.icon(
-                      key: const Key('graveyard-filter-button'),
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: Size.zero,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 13,
-                        ),
-                        side: BorderSide(
-                          color: controller.activeAdvancedFilterCount > 0
-                              ? palette.blood
-                              : theme.colorScheme.outline,
-                          width: 1.4,
-                        ),
-                        foregroundColor:
-                            controller.activeAdvancedFilterCount > 0
-                                ? palette.blood
-                                : theme.colorScheme.onSurface,
-                      ),
-                      onPressed: () =>
-                          _showAdvancedFilterSheet(context, controller),
-                      icon: const Icon(Icons.tune, size: 18),
-                      label: Text(
-                        controller.activeAdvancedFilterCount > 0
-                            ? 'Filter (${controller.activeAdvancedFilterCount})'
-                            : 'Filter',
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
-                      for (final entry in graveyardCategories.entries)
-                        Padding(
-                          padding: const EdgeInsets.only(right: 8),
-                          child: ChoiceChip(
-                            key: Key(
-                              'graveyard-cat-${entry.key.isEmpty ? 'ALL' : entry.key}',
-                            ),
-                            label: Text(entry.value),
-                            selected: controller.selectedCategory == entry.key,
-                            selectedColor: palette.blood.withValues(alpha: 0.22),
-                            side: BorderSide(
-                              color: controller.selectedCategory == entry.key
-                                  ? palette.blood
-                                  : theme.colorScheme.outline
-                                      .withValues(alpha: 0.5),
-                            ),
-                            onSelected: (_) =>
-                                controller.setCategory(entry.key),
-                          ),
-                        ),
-                    ],
+    return PnScaffold(
+      activeModule: 4,
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final isWide = constraints.maxWidth >= 600;
+          return PnPageList(
+            onRefresh: controller.loadAll,
+            children: [
+              PnHero(
+                title: 'Monumen bahan pangan yang gagal diselamatkan.',
+                highlight: 'gagal diselamatkan.',
+                tone: PnTone.blood,
+                lead: 'Catatan memorial bahan makanan yang berakhir di tempat sampah serta neraca analitik kerugian '
+                    'finansial dan jejak emisi karbon pribadi.',
+                actions: [
+                  OutlinedButton(
+                    key: const Key('graveyard-back-death-clock'),
+                    onPressed: () => _openDeathClock(context),
+                    child: const Text('← Kembali ke Death Clock'),
                   ),
-                ),
-                if (controller.activeAdvancedFilterCount > 0) ...[
-                  const SizedBox(height: 8),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: Wrap(
-                      spacing: 8,
-                      runSpacing: 6,
-                      children: [
-                        if (controller.selectedReason.isNotEmpty)
-                          InputChip(
-                            key: const Key('graveyard-active-reason-chip'),
-                            label: Text(
-                              GraveyardChoices.labelFor(
-                                GraveyardChoices.reasons,
-                                controller.selectedReason,
-                              ),
-                            ),
-                            deleteIcon: const Icon(Icons.close, size: 16),
-                            onDeleted: () => controller.setReason(''),
-                          ),
-                        if (controller.dateFrom != null ||
-                            controller.dateTo != null)
-                          InputChip(
-                            key: const Key('graveyard-active-date-chip'),
-                            label: Text(
-                              '${controller.dateFrom == null ? '...' : formatGraveyardDate(formatIsoDate(controller.dateFrom!))} – ${controller.dateTo == null ? '...' : formatGraveyardDate(formatIsoDate(controller.dateTo!))}',
-                            ),
-                            deleteIcon: const Icon(Icons.close, size: 16),
-                            onDeleted: () => controller.setDateRange(null, null),
-                          ),
-                      ],
+                  FilledButton(
+                    key: const Key('graveyard-add-fab'),
+                    onPressed: () => _openCreateForm(controller),
+                    child: const Text('+ Catat Limbah Baru'),
+                  ),
+                  Tooltip(
+                    message: 'Muat ulang',
+                    child: OutlinedButton.icon(
+                      onPressed: controller.loading ? null : controller.loadAll,
+                      icon: const Icon(Icons.refresh, size: 18),
+                      label: const Text('Segarkan data'),
                     ),
                   ),
                 ],
+              ),
+              const SizedBox(height: 32),
+              if (controller.loading) ...[
+                LinearProgressIndicator(color: palette.blood),
+                const SizedBox(height: 16),
               ],
-            ),
-          ),
-          Expanded(
-            child: _buildListArea(context, controller, theme, palette),
-          ),
-        ],
+              if (controller.isOfflineCache) ...[
+                PnAlert(
+                  key: const Key('graveyard-offline-banner'),
+                  tone: PnTone.ember,
+                  title: 'Menampilkan data tersimpan sementara (offline).',
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton(
+                      onPressed: controller.loadAll,
+                      child: const Text('Coba lagi'),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 20),
+              ] else if (controller.error != null && items.isNotEmpty) ...[
+                PnAlert(tone: PnTone.blood, message: controller.error!),
+                const SizedBox(height: 20),
+              ],
+              if (controller.loading && items.isEmpty && controller.analytics == null)
+                const Padding(
+                  padding: EdgeInsets.all(32),
+                  child: Center(child: CircularProgressIndicator()),
+                )
+              else if (controller.error != null && items.isEmpty && !controller.hasActiveFilter)
+                _ErrorCard(message: controller.error!, onRetry: controller.loadAll)
+              else ...[
+                GraveyardSummaryCard(
+                  items: items,
+                  analytics: controller.analytics,
+                  isWide: isWide,
+                ),
+                if (controller.wrappedSlides.isNotEmpty) ...[
+                  const SizedBox(height: 24),
+                  HauntingWrappedCarousel(slides: controller.wrappedSlides),
+                ],
+                const SizedBox(height: 24),
+                _buildFilterCard(context, controller, theme, palette),
+                const SizedBox(height: 28),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Batu Nisan Pangan (${items.length})',
+                        style: PnType.heading(context, size: 24),
+                      ),
+                    ),
+                    if (controller.hasActiveFilter)
+                      TextButton(
+                        key: const Key('graveyard-reset-filter'),
+                        onPressed: () => _resetFilters(controller),
+                        child: const Text('Reset'),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Divider(height: 1, color: palette.line.withValues(alpha: 0.6)),
+                const SizedBox(height: 16),
+                if (items.isEmpty)
+                  _buildEmpty(context, controller, theme, palette)
+                else if (isWide)
+                  Column(
+                    key: const Key('graveyard-tablet-grid'),
+                    children: [
+                      for (var i = 0; i < items.length; i += 2)
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(child: _buildItemCard(controller, items[i])),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: i + 1 < items.length
+                                  ? _buildItemCard(controller, items[i + 1])
+                                  : const SizedBox.shrink(),
+                            ),
+                          ],
+                        ),
+                    ],
+                  )
+                else
+                  for (final item in items) _buildItemCard(controller, item),
+              ],
+            ],
+          );
+        },
       ),
     );
   }
 
-  Widget _buildListArea(
+  void _openDeathClock(BuildContext context) {
+    final navigator = Navigator.of(context);
+    navigator.popUntil((route) => route.isFirst);
+    navigator.push(MaterialPageRoute<void>(builder: (_) => const DeathClockScreen()));
+  }
+
+  /// Panel filter seperti situs: cari, kategori, lalu filter lanjutan
+  /// (alasan dan rentang tanggal) di lembar bawah.
+  Widget _buildFilterCard(
     BuildContext context,
     GraveyardController controller,
     ThemeData theme,
     PnPalette palette,
   ) {
-    final items = controller.items;
-
-    if (controller.loading && items.isEmpty) {
-      return const Center(child: CircularProgressIndicator());
-    }
-
-    if (controller.error != null && items.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.error_outline, size: 48, color: palette.blood),
-              const SizedBox(height: 12),
-              Text(
-                controller.error!,
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodyLarge,
-              ),
-              const SizedBox(height: 16),
-              FilledButton(
-                key: const Key('graveyard-retry'),
-                onPressed: controller.loadAll,
-                child: const Text('Coba lagi'),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final isWide = constraints.maxWidth >= 600;
-        return RefreshIndicator(
-          onRefresh: controller.loadAll,
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 88),
-            children: [
-              if (controller.loading) ...[
-                LinearProgressIndicator(color: palette.blood),
-                const SizedBox(height: 12),
-              ],
-              if (controller.isOfflineCache) ...[
-                Container(
-                  key: const Key('graveyard-offline-banner'),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 8,
-                  ),
-                  margin: const EdgeInsets.only(bottom: 12),
-                  decoration: BoxDecoration(
-                    color: palette.ember.withValues(alpha: 0.14),
-                    borderRadius: BorderRadius.circular(6),
-                    border: Border.all(color: palette.ember),
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(
-                        Icons.wifi_off_outlined,
-                        size: 18,
-                        color: palette.ember,
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(18, 22, 18, 18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            TextField(
+              key: const Key('graveyard-search'),
+              controller: _searchController,
+              textInputAction: TextInputAction.search,
+              onSubmitted: (value) {
+                _searchDebounce?.cancel();
+                controller.setSearchQuery(value);
+              },
+              onChanged: (value) {
+                _searchDebounce?.cancel();
+                setState(() {});
+                _searchDebounce = Timer(const Duration(milliseconds: 300), () {
+                  if (mounted) controller.setSearchQuery(value);
+                });
+              },
+              decoration: InputDecoration(
+                labelText: 'Cari',
+                hintText: 'Nama bahan makanan atau catatan...',
+                suffixIcon: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (_searchController.text.isNotEmpty)
+                      IconButton(
+                        onPressed: () {
+                          _searchDebounce?.cancel();
+                          _searchController.clear();
+                          controller.setSearchQuery('');
+                          setState(() {});
+                        },
+                        icon: const Icon(Icons.clear),
+                        tooltip: 'Bersihkan pencarian',
                       ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          'Menampilkan data tersimpan sementara (offline).',
-                          style: theme.textTheme.bodySmall
-                              ?.copyWith(color: palette.ember),
-                        ),
-                      ),
-                      TextButton(
-                        onPressed: controller.loadAll,
-                        child: const Text('Coba lagi'),
-                      ),
-                    ],
-                  ),
+                    IconButton(
+                      key: const Key('graveyard-search-submit'),
+                      onPressed: () {
+                        _searchDebounce?.cancel();
+                        controller.setSearchQuery(_searchController.text);
+                      },
+                      icon: const Icon(Icons.arrow_forward),
+                      tooltip: 'Cari',
+                    ),
+                  ],
                 ),
-              ] else if (controller.error != null) ...[
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  margin: const EdgeInsets.only(bottom: 12),
-                  decoration: BoxDecoration(
-                    color: palette.blood.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(6),
-                    border: Border.all(color: palette.blood),
+              ),
+            ),
+            const SizedBox(height: 18),
+            Text('KATEGORI', style: PnType.label(context)),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final entry in graveyardCategories.entries)
+                  ChoiceChip(
+                    key: Key('graveyard-cat-${entry.key.isEmpty ? 'ALL' : entry.key}'),
+                    label: Text(entry.value),
+                    selected: controller.selectedCategory == entry.key,
+                    selectedColor: palette.highlight(PnTone.blood),
+                    onSelected: (_) => controller.setCategory(entry.key),
                   ),
-                  child: Text(
-                    controller.error!,
-                    style: theme.textTheme.bodySmall
-                        ?.copyWith(color: palette.blood),
+              ],
+            ),
+            const SizedBox(height: 18),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    key: const Key('graveyard-filter-button'),
+                    style: OutlinedButton.styleFrom(
+                      side: BorderSide(
+                        color: controller.activeAdvancedFilterCount > 0 ? palette.blood : palette.line,
+                        width: 2,
+                      ),
+                      foregroundColor:
+                          controller.activeAdvancedFilterCount > 0 ? palette.blood : theme.colorScheme.onSurface,
+                    ),
+                    onPressed: () => _showAdvancedFilterSheet(context, controller),
+                    icon: const Icon(Icons.tune, size: 18),
+                    label: Text(
+                      controller.activeAdvancedFilterCount > 0
+                          ? 'Alasan & tanggal (${controller.activeAdvancedFilterCount})'
+                          : 'Alasan & tanggal',
+                    ),
                   ),
                 ),
               ],
-              GraveyardSummaryCard(
-                items: items,
-                analytics: controller.analytics,
-                isWide: isWide,
-              ),
-              if (controller.wrappedSlides.isNotEmpty) ...[
-                const SizedBox(height: 16),
-                HauntingWrappedCarousel(slides: controller.wrappedSlides),
-              ],
-              const SizedBox(height: 16),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            ),
+            if (controller.activeAdvancedFilterCount > 0) ...[
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
                 children: [
-                  Text(
-                    'Batu Nisan Pangan (${items.length})',
-                    style: theme.textTheme.titleMedium,
-                  ),
-                  if (controller.hasActiveFilter)
-                    TextButton(
-                      key: const Key('graveyard-reset-filter'),
-                      onPressed: () => _resetFilters(controller),
-                      child: const Text('Reset'),
+                  if (controller.selectedReason.isNotEmpty)
+                    InputChip(
+                      key: const Key('graveyard-active-reason-chip'),
+                      label: Text(
+                        GraveyardChoices.labelFor(GraveyardChoices.reasons, controller.selectedReason),
+                      ),
+                      deleteIcon: const Icon(Icons.close, size: 16),
+                      onDeleted: () => controller.setReason(''),
+                    ),
+                  if (controller.dateFrom != null || controller.dateTo != null)
+                    InputChip(
+                      key: const Key('graveyard-active-date-chip'),
+                      label: Text(
+                        '${controller.dateFrom == null ? '...' : formatGraveyardDate(formatIsoDate(controller.dateFrom!))} – ${controller.dateTo == null ? '...' : formatGraveyardDate(formatIsoDate(controller.dateTo!))}',
+                      ),
+                      deleteIcon: const Icon(Icons.close, size: 16),
+                      onDeleted: () => controller.setDateRange(null, null),
                     ),
                 ],
               ),
-              const SizedBox(height: 8),
-              if (items.isEmpty)
-                Container(
-                  padding: const EdgeInsets.all(24),
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.surface,
-                    borderRadius: BorderRadius.circular(6),
-                    border: Border.all(
-                      color: theme.colorScheme.outline.withValues(alpha: 0.45),
-                    ),
-                  ),
-                  child: Column(
-                    children: [
-                      Icon(
-                        Icons.delete_sweep_outlined,
-                        size: 44,
-                        color: palette.muted,
-                      ),
-                      const SizedBox(height: 10),
-                      Text(
-                        controller.hasActiveFilter
-                            ? 'Tidak ada catatan limbah yang sesuai dengan pencarian atau filter.'
-                            : 'Belum ada bahan makanan yang masuk ke Graveyard.',
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: palette.muted,
-                        ),
-                      ),
-                      const SizedBox(height: 14),
-                      if (controller.hasActiveFilter)
-                        OutlinedButton(
-                          onPressed: () => _resetFilters(controller),
-                          child: const Text('Tampilkan semua'),
-                        )
-                      else ...[
-                        FilledButton.icon(
-                          key: const Key('graveyard-empty-add'),
-                          style: FilledButton.styleFrom(
-                            backgroundColor: palette.blood,
-                            foregroundColor: theme.colorScheme.onError,
-                          ),
-                          onPressed: () => _openCreateForm(controller),
-                          icon: const Icon(Icons.add),
-                          label: const Text('Catat Limbah Pertama'),
-                        ),
-                        const SizedBox(height: 10),
-                        OutlinedButton.icon(
-                          key: const Key('graveyard-open-death-clock'),
-                          onPressed: () => Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => const DeathClockScreen(),
-                            ),
-                          ),
-                          icon: const Icon(Icons.hourglass_bottom),
-                          label: const Text('Buka Pantry Death Clock'),
-                        ),
-                      ],
-                    ],
-                  ),
-                )
-              else if (isWide)
-                Column(
-                  key: const Key('graveyard-tablet-grid'),
-                  children: [
-                    for (var i = 0; i < items.length; i += 2)
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(child: _buildItemCard(controller, items[i])),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: i + 1 < items.length
-                                ? _buildItemCard(controller, items[i + 1])
-                                : const SizedBox.shrink(),
-                          ),
-                        ],
-                      ),
-                  ],
-                )
-              else
-                for (final item in items) _buildItemCard(controller, item),
             ],
-          ),
-        );
-      },
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEmpty(
+    BuildContext context,
+    GraveyardController controller,
+    ThemeData theme,
+    PnPalette palette,
+  ) {
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 36, 20, 32),
+        child: Column(
+          children: [
+            Text(
+              'Graveyard Masih Kosong!',
+              textAlign: TextAlign.center,
+              style: theme.textTheme.headlineSmall?.copyWith(fontSize: 24),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              controller.hasActiveFilter
+                  ? 'Tidak ada catatan limbah yang sesuai dengan pencarian atau filter.'
+                  : 'Belum ada bahan makanan yang masuk ke Graveyard. Seluruh bahan di dapurmu masih aman atau '
+                      'berhasil diselamatkan di Death Clock.',
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodySmall?.copyWith(fontSize: 14, height: 1.55),
+            ),
+            const SizedBox(height: 20),
+            if (controller.hasActiveFilter)
+              OutlinedButton(
+                onPressed: () => _resetFilters(controller),
+                child: const Text('Tampilkan semua'),
+              )
+            else
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: 10,
+                runSpacing: 10,
+                children: [
+                  FilledButton(
+                    key: const Key('graveyard-empty-add'),
+                    onPressed: () => _openCreateForm(controller),
+                    child: const Text('+ Catat Limbah Pertama'),
+                  ),
+                  OutlinedButton(
+                    key: const Key('graveyard-open-death-clock'),
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(builder: (_) => const DeathClockScreen()),
+                    ),
+                    child: const Text('Buka Pantry Death Clock'),
+                  ),
+                ],
+              ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -763,4 +694,80 @@ class _GraveyardViewState extends State<_GraveyardView> {
         onEdit: () => _openEditForm(controller, item),
         onDelete: () => _confirmAndDelete(controller, item),
       );
+}
+
+class _ErrorCard extends StatelessWidget {
+  const _ErrorCard({required this.message, required this.onRetry});
+
+  final String message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 28, 20, 24),
+        child: Column(
+          children: [
+            Text(
+              'Data tidak bisa dimuat',
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 21),
+            ),
+            const SizedBox(height: 8),
+            Text(message, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyMedium),
+            const SizedBox(height: 18),
+            FilledButton(
+              key: const Key('graveyard-retry'),
+              onPressed: onRetry,
+              child: const Text('Coba lagi'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Kartu "Yang kamu dapatkan" di halaman tamu situs.
+class _GuestBenefits extends StatelessWidget {
+  const _GuestBenefits();
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = PnPalette.of(context);
+    final theme = Theme.of(context);
+    final rows = [
+      ('Kubur', palette.blood, 'Pindahkan bahan busuk langsung dari Death Clock, lengkap dengan alasan pembuangannya.'),
+      ('Kerugian', palette.ember, 'Total uang yang ikut terbuang, per bulan dan sepanjang waktu.'),
+      ('Emisi CO₂', palette.frost, 'Estimasi jejak karbon dari bahan yang berakhir di tempat sampah.'),
+    ];
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('YANG KAMU DAPATKAN', style: PnType.label(context, color: palette.blood, size: 12)),
+            for (final (label, color, text) in rows) ...[
+              const SizedBox(height: 16),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SizedBox(
+                    width: 112,
+                    child: Align(alignment: Alignment.centerLeft, child: PnBadge(label: label, color: color)),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(child: Text(text, style: theme.textTheme.bodySmall?.copyWith(fontSize: 14))),
+                ],
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
 }

@@ -11,22 +11,17 @@ import 'fixtures.dart';
 
 const _itemsPath = '/api/death-clock/items/';
 
-/// Chip filter ada di baris yang bisa digeser ke samping. Chip yang jauh dari layar belum
-/// dibuat oleh ListView, jadi baris digeser dari ujung kiri sampai chip-nya ada, lalu diketuk.
-Future<void> _tapChip(WidgetTester tester, String code) async {
-  final row = find.byKey(const Key('death-clock-chips'));
-  final chip = find.byKey(Key('death-clock-chip-$code'), skipOffstage: false);
-  await tester.drag(row, const Offset(2000, 0));
+/// Ketuk ubin status (Flatlining/Critical/Stable/Resurrected) di atas daftar.
+Future<void> _tapTile(WidgetTester tester, String code) async {
+  final tile = find.byKey(Key('death-clock-tile-$code'));
+  await tester.ensureVisible(tile);
   await tester.pumpAndSettle();
-  for (var i = 0; i < 10 && chip.evaluate().isEmpty; i++) {
-    await tester.drag(row, const Offset(-150, 0));
-    await tester.pumpAndSettle();
-  }
-  await tester.ensureVisible(chip);
-  await tester.pumpAndSettle();
-  await tester.tap(chip);
+  await tester.tap(tile);
   await tester.pumpAndSettle();
 }
+
+String _count(WidgetTester tester, String code) =>
+    tester.widget<Text>(find.byKey(Key('death-clock-count-$code'))).data!;
 
 Future<FakeDeathClockServer> _openList(
   WidgetTester tester, {
@@ -62,23 +57,30 @@ void main() {
     expect(find.text('Beras'), findsOneWidget);
     expect(find.text('Kaldu Ayam'), findsNothing);
     expect(find.text('Lewat 1 hari'), findsOneWidget);
-    expect(find.text('60 hari lagi (perkiraan)'), findsOneWidget);
+    expect(find.text('60 hari lagi'), findsOneWidget);
+    expect(find.text('≈ 16 Jan 2027'), findsOneWidget);
 
-    // Angka dari GET summary/. Chip lain baru dibuat setelah baris chip digeser.
-    expect(find.text('Semua aktif · 3'), findsOneWidget);
+    // Angka dari GET summary/ di ubin status, dan jumlah bahan di judul daftar.
+    expect(_count(tester, 'CRITICAL'), '1');
+    expect(_count(tester, 'RESURRECTED'), '1');
+    expect(find.text('Inventaris aktif'), findsOneWidget);
+    expect(find.text('3 bahan'), findsOneWidget);
+    expect(find.text('1 bahan flatlining.'), findsOneWidget);
 
-    await _tapChip(tester, 'CRITICAL');
-    expect(find.text('Critical · 1'), findsOneWidget);
+    await _tapTile(tester, 'CRITICAL');
     expect(server.requestsTo('GET', _itemsPath).last.url.queryParameters['status'], 'CRITICAL');
     expect(find.text('Susu UHT'), findsOneWidget);
     expect(find.text('Tahu Putih'), findsNothing);
+    expect(find.text('1 bahan cocok dengan filter'), findsOneWidget);
 
-    await _tapChip(tester, 'RESURRECTED');
-    expect(find.text('Resurrected · 1'), findsOneWidget);
+    await _tapTile(tester, 'RESURRECTED');
+    expect(find.text('Sudah diselamatkan'), findsOneWidget);
     expect(find.text('Kaldu Ayam'), findsOneWidget);
-    expect(find.text('Sudah diolah'), findsOneWidget);
+    expect(find.text('Diselamatkan'), findsOneWidget);
 
-    await _tapChip(tester, 'ALL');
+    // Ketuk ubin yang aktif lagi: kembali ke semua bahan aktif.
+    await _tapTile(tester, 'RESURRECTED');
+    expect(server.requestsTo('GET', _itemsPath).last.url.queryParameters['status'], isNull);
     await tester.enterText(find.byKey(const Key('death-clock-search')), 'beras');
     await tester.testTextInput.receiveAction(TextInputAction.search);
     await tester.pumpAndSettle();
@@ -121,9 +123,9 @@ void main() {
 
     expect(find.byKey(const Key('dc-form-name')), findsNothing); // kembali ke daftar
     expect(find.text('Tempe'), findsOneWidget);
-    expect(find.text('7 hari lagi (perkiraan)'), findsOneWidget);
+    expect(find.text('7 hari lagi'), findsOneWidget);
     expect(find.text('Tempe ditambahkan ke inventaris.'), findsOneWidget);
-    expect(find.text('Semua aktif · 4'), findsOneWidget);
+    expect(find.text('4 bahan'), findsOneWidget);
   });
 
   testWidgets('inventaris kosong bisa diisi data contoh', (tester) async {
@@ -136,7 +138,7 @@ void main() {
     expect(server.itemCount, 50);
     expect(find.text('50 bahan contoh ditambahkan. Silakan dicoba!'), findsOneWidget);
     expect(find.text('Contoh 1'), findsOneWidget);
-    expect(find.text('Semua aktif · 50'), findsOneWidget);
+    expect(find.text('50 bahan'), findsOneWidget);
     expect(find.byKey(const Key('death-clock-seed')), findsNothing);
   });
 
@@ -176,6 +178,6 @@ void main() {
     expect(find.text('Detail bahan'), findsNothing);
     expect(find.text('Susu UHT'), findsNothing);
     expect(find.text('Susu UHT dihapus dari inventaris.'), findsOneWidget);
-    expect(find.text('Semua aktif · 2'), findsOneWidget);
+    expect(find.text('2 bahan'), findsOneWidget);
   });
 }

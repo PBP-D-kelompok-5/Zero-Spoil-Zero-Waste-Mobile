@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../core/api_client.dart';
+import '../theme/app_theme.dart';
+import '../widgets/pn/pn_page.dart';
+import '../widgets/pn/pn_widgets.dart';
 
 /// Daftar akun lewat `POST /api/auth/register/`. Jika berhasil, kembali ke
 /// halaman login dengan membawa username yang baru dibuat.
@@ -65,19 +68,46 @@ class _RegisterScreenState extends State<RegisterScreen> {
         ? error.message
         : null;
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Daftar')),
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
+    final palette = PnPalette.of(context);
+    return PnScaffold(
+      body: PnPageList(
+        footer: false,
+        padding: const EdgeInsets.fromLTRB(16, 40, 16, 32),
+        children: [
+          Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 420),
-              child: Form(
-                key: _formKey,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
+              constraints: const BoxConstraints(maxWidth: 440),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Center(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(10),
+                      child: Image.asset(PnAssets.icon, width: 52, height: 52),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Text('Jadi Necromancer', textAlign: TextAlign.center, style: PnType.heading(context)),
+                  const SizedBox(height: 10),
+                  Text(
+                    'Buat akun untuk menyimpan inventaris, resep, dan riwayat limbahmu.',
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodyMedium?.copyWith(color: palette.muted),
+                  ),
+                  const SizedBox(height: 28),
+                  Card(
+                    margin: EdgeInsets.zero,
+                    child: Padding(
+                      padding: const EdgeInsets.all(22),
+                      child: Form(
+                        key: _formKey,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (generalError != null) ...[
+                              PnAlert(tone: PnTone.blood, message: generalError),
+                              const SizedBox(height: 20),
+                            ],
                     TextFormField(
                       key: const Key('register-username'),
                       controller: _username,
@@ -88,7 +118,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       textInputAction: TextInputAction.next,
                       validator: (value) => _required(value?.trim(), 'Username'),
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 18),
                     TextFormField(
                       key: const Key('register-password1'),
                       controller: _password1,
@@ -101,7 +131,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       textInputAction: TextInputAction.next,
                       validator: (value) => _required(value, 'Password'),
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 18),
                     TextFormField(
                       key: const Key('register-password2'),
                       controller: _password2,
@@ -114,27 +144,39 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       onFieldSubmitted: (_) => _submit(),
                       validator: (value) => _required(value, 'Konfirmasi password'),
                     ),
-                    if (generalError != null) ...[
-                      const SizedBox(height: 16),
-                      Text(generalError, style: TextStyle(color: theme.colorScheme.error)),
-                    ],
-                    const SizedBox(height: 24),
-                    FilledButton(
-                      key: const Key('register-submit'),
-                      onPressed: _loading ? null : _submit,
-                      child: _loading
-                          ? const SizedBox.square(
-                              dimension: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Text('Daftar'),
+                            const SizedBox(height: 22),
+                            FilledButton(
+                              key: const Key('register-submit'),
+                              onPressed: _loading ? null : _submit,
+                              child: _loading
+                                  ? const SizedBox.square(
+                                      dimension: 20,
+                                      child: CircularProgressIndicator(strokeWidth: 2),
+                                    )
+                                  : const Text('Buat akun'),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(height: 18),
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text('Sudah punya akun?', style: theme.textTheme.bodySmall?.copyWith(color: palette.muted)),
+                      TextButton(
+                        onPressed: () => Navigator.of(context).maybePop(),
+                        child: const Text('Masuk'),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ),
           ),
-        ),
+        ],
       ),
     );
   }
