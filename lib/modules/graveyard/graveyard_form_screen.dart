@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/api_client.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/pn/pn_page.dart';
 import 'graveyard_service.dart';
 import 'models/graveyard_choices.dart';
 import 'models/graveyard_draft.dart';
@@ -173,18 +174,18 @@ class _GraveyardFormScreenState extends State<GraveyardFormScreen> {
     final theme = Theme.of(context);
     final palette = PnPalette.of(context);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(_isEdit ? 'Ubah Catatan Nisan' : 'Catat Limbah Baru'),
-      ),
+    return PnScaffold(
+      activeModule: 4,
       body: SafeArea(
         child: Form(
           key: _formKey,
           child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+            padding: const EdgeInsets.fromLTRB(16, 28, 16, 32),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+              Text(_isEdit ? 'Ubah Catatan Nisan' : 'Catat Limbah Baru', style: PnType.heading(context)),
+              const SizedBox(height: 24),
               TextFormField(
                 key: const Key('graveyard-form-name'),
                 controller: _nameController,

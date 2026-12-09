@@ -302,7 +302,7 @@ class PopRecorder {
 
 /// Layar setinggi HP supaya semua isi halaman ikut dirender.
 void useTallScreen(WidgetTester tester) {
-  tester.view.physicalSize = const Size(420, 1600);
+  tester.view.physicalSize = const Size(420, 2600);
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
 }

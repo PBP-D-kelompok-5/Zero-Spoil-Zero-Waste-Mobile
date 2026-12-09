@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/api_client.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/pn/pn_page.dart';
 import '../../widgets/pn/pn_widgets.dart';
 import 'graveyard_form_screen.dart';
 import 'graveyard_service.dart';
@@ -127,30 +128,45 @@ class _GraveyardDetailScreenState extends State<GraveyardDetailScreen> {
     final palette = PnPalette.of(context);
     final item = _item;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(item?.name ?? 'Detail Batu Nisan'),
-        actions: [
-          IconButton(
-            key: const Key('graveyard-detail-edit'),
-            onPressed: (_busy || item == null) ? null : _edit,
-            icon: const Icon(Icons.edit_outlined),
-            tooltip: 'Ubah catatan',
+    return PnScaffold(
+      activeModule: 4,
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 8, 0),
+            child: Row(
+              children: [
+                Expanded(child: Text('DETAIL BATU NISAN', style: PnType.label(context, color: palette.blood, size: 12))),
+                Tooltip(
+                  message: 'Ubah catatan',
+                  child: OutlinedButton(
+                    key: const Key('graveyard-detail-edit'),
+                    style: OutlinedButton.styleFrom(minimumSize: const Size(0, 38)),
+                    onPressed: (_busy || item == null) ? null : _edit,
+                    child: const Text('Ubah'),
+                  ),
+                ),
+                Tooltip(
+                  message: 'Hapus catatan',
+                  child: TextButton(
+                    key: const Key('graveyard-detail-delete'),
+                    style: TextButton.styleFrom(foregroundColor: palette.blood),
+                    onPressed: (_busy || item == null) ? null : _delete,
+                    child: const Text('Hapus'),
+                  ),
+                ),
+                IconButton(
+                  onPressed: (_loading || _busy) ? null : _fetchDetail,
+                  icon: const Icon(Icons.refresh),
+                  tooltip: 'Muat ulang',
+                ),
+              ],
+            ),
           ),
-          IconButton(
-            key: const Key('graveyard-detail-delete'),
-            onPressed: (_busy || item == null) ? null : _delete,
-            icon: const Icon(Icons.delete_outline),
-            tooltip: 'Hapus catatan',
-          ),
-          IconButton(
-            onPressed: (_loading || _busy) ? null : _fetchDetail,
-            icon: const Icon(Icons.refresh),
-            tooltip: 'Muat ulang',
-          ),
+          Expanded(child: _buildBody(context, theme, palette, item)),
         ],
       ),
-      body: _buildBody(context, theme, palette, item),
     );
   }
 

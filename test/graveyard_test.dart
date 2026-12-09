@@ -79,7 +79,7 @@ void main() {
     await tester.pumpWidget(_wrapScreen(api));
     await tester.pumpAndSettle();
 
-    expect(find.widgetWithText(AppBar, 'The Graveyard'), findsOneWidget);
+    expect(find.text('Setiap bahan yang terbuang meninggalkan jejak.'), findsOneWidget);
     expect(find.textContaining('Masuk dulu'), findsOneWidget);
   });
 

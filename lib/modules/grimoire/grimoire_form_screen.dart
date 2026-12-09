@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/api_client.dart';
+import '../../widgets/pn/pn_page.dart';
 import 'models/guide.dart';
 
 class GrimoireFormScreen extends StatefulWidget {
@@ -118,21 +119,20 @@ class _GrimoireFormScreenState extends State<GrimoireFormScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(_isEdit ? 'Edit Panduan Grimoire' : 'Tambah Panduan Grimoire'),
-      ),
+    return PnScaffold(
+      activeModule: 5,
       body: Form(
         key: _formKey,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
+        child: PnPageList(
+          footer: false,
           children: [
+            Text(_isEdit ? 'Edit Panduan Grimoire' : 'Tambah Panduan Grimoire', style: PnType.heading(context)),
+            const SizedBox(height: 24),
             TextFormField(
               controller: _titleController,
               decoration: const InputDecoration(
                 labelText: 'Judul Panduan',
                 hintText: 'Contoh: Menyimpan Daun Bawang Agar Tetap Segar',
-                border: OutlineInputBorder(),
               ),
               validator: (v) =>
                   (v == null || v.trim().isEmpty) ? 'Judul wajib diisi' : null,
@@ -143,7 +143,6 @@ class _GrimoireFormScreenState extends State<GrimoireFormScreen> {
               isExpanded: true,
               decoration: const InputDecoration(
                 labelText: 'Kategori Bahan',
-                border: OutlineInputBorder(),
               ),
               items: _categoryChoices.entries
                   .map(
@@ -163,7 +162,6 @@ class _GrimoireFormScreenState extends State<GrimoireFormScreen> {
               decoration: const InputDecoration(
                 labelText: 'Metode Pengawetan',
                 hintText: 'Contoh: Freezing, Pickling, Vacuum Seal',
-                border: OutlineInputBorder(),
               ),
               validator: (v) => (v == null || v.trim().isEmpty)
                   ? 'Metode pengawetan wajib diisi'
@@ -176,7 +174,6 @@ class _GrimoireFormScreenState extends State<GrimoireFormScreen> {
               decoration: const InputDecoration(
                 labelText: 'Langkah-Langkah Pengawetan',
                 alignLabelWithHint: true,
-                border: OutlineInputBorder(),
               ),
               validator: (v) => (v == null || v.trim().isEmpty)
                   ? 'Langkah pengawetan wajib diisi'
@@ -194,7 +191,6 @@ class _GrimoireFormScreenState extends State<GrimoireFormScreen> {
               decoration: const InputDecoration(
                 labelText: 'Indikator Bau (Smell Test)',
                 hintText: 'Ciri aroma segar vs mulai membusuk',
-                border: OutlineInputBorder(),
               ),
               validator: (v) => (v == null || v.trim().isEmpty)
                   ? 'Indikator bau wajib diisi'
@@ -207,7 +203,6 @@ class _GrimoireFormScreenState extends State<GrimoireFormScreen> {
               decoration: const InputDecoration(
                 labelText: 'Indikator Tekstur',
                 hintText: 'Perubahan tekstur (misal: berlendir, lembek)',
-                border: OutlineInputBorder(),
               ),
               validator: (v) => (v == null || v.trim().isEmpty)
                   ? 'Indikator tekstur wajib diisi'
@@ -220,7 +215,6 @@ class _GrimoireFormScreenState extends State<GrimoireFormScreen> {
               decoration: const InputDecoration(
                 labelText: 'Indikator Visual',
                 hintText: 'Perubahan warna atau muncul jamur',
-                border: OutlineInputBorder(),
               ),
               validator: (v) => (v == null || v.trim().isEmpty)
                   ? 'Indikator visual wajib diisi'
@@ -246,4 +240,4 @@ class _GrimoireFormScreenState extends State<GrimoireFormScreen> {
       ),
     );
   }
-}
+}

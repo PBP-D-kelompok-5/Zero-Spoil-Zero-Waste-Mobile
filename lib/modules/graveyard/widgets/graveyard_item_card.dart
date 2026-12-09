@@ -2,9 +2,13 @@ import 'package:flutter/material.dart';
 
 import '../../../theme/app_theme.dart';
 import '../../../widgets/pn/pn_widgets.dart';
+import '../../../widgets/pn/print_border.dart';
 import '../models/graveyard_item.dart';
 
-/// Kartu satu catatan limbah pangan ("batu nisan") pada daftar The Graveyard.
+/// Kartu satu catatan limbah pangan ("batu nisan"), padanan kartu memorial
+/// versi HP di `templates/graveyard/partials/item_list.html`: garis merah di
+/// atas, nama + kategori + jumlah, kerugian di kanan, kotak alasan, tanggal,
+/// lalu emisi CO₂ dan tautan Edit · Hapus.
 class GraveyardItemCard extends StatelessWidget {
   const GraveyardItemCard({
     super.key,
@@ -23,141 +27,153 @@ class GraveyardItemCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final palette = PnPalette.of(context);
-    final mono = AppTheme.mono(context);
+    final small = theme.textTheme.bodySmall?.copyWith(fontSize: 12.5, color: palette.muted);
+    final shape = PrintBorder(
+      side: BorderSide(color: palette.line, width: 1.5),
+      radius: 8,
+      shadowOffset: 5,
+      shadowColor: palette.shadow,
+      accent: palette.blood,
+    );
+    final linkStyle = TextButton.styleFrom(
+      minimumSize: Size.zero,
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      textStyle: theme.textTheme.bodySmall?.copyWith(fontSize: 13, fontWeight: FontWeight.w700),
+    );
 
-    return Card(
-      key: Key('graveyard-item-${item.id}'),
-      margin: const EdgeInsets.only(bottom: 14),
-      child: InkWell(
-        onTap: onTap,
-        customBorder: theme.cardTheme.shape,
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const PnTombstone(width: 26, height: 30),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      item.name,
-                      style: theme.textTheme.titleLarge?.copyWith(fontSize: 16, height: 1.25),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  PnBadge(label: item.categoryLabel, color: palette.blood, uppercase: false),
-                ],
-              ),
-              const SizedBox(height: 6),
-              Row(
-                children: [
-                  Icon(Icons.info_outline, size: 15, color: palette.ember),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      item.reasonLabel.isEmpty ? item.reason : item.reasonLabel,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Card(
+        key: Key('graveyard-item-${item.id}'),
+        margin: EdgeInsets.zero,
+        shape: shape,
+        child: InkWell(
+          onTap: onTap,
+          customBorder: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 20, 16, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            item.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.titleLarge?.copyWith(fontSize: 19, height: 1.15),
+                          ),
+                          const SizedBox(height: 6),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 4,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              PnBadge(label: item.categoryLabel, color: palette.blood, uppercase: false),
+                              Text('${item.quantity} ${item.unitLabel}', style: small),
+                            ],
+                          ),
+                        ],
                       ),
                     ),
-                  ),
-                ],
-              ),
-              if (item.notes.trim().isNotEmpty) ...[
-                const SizedBox(height: 6),
-                Text(
-                  '"${item.notes.trim()}"',
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: palette.muted,
-                    fontStyle: FontStyle.italic,
-                  ),
-                ),
-              ],
-              const SizedBox(height: 10),
-              Divider(
-                height: 1,
-                color: palette.line.withValues(alpha: 0.35),
-              ),
-              const SizedBox(height: 10),
-              SizedBox(
-                width: double.infinity,
-                child: Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: 12,
-                  runSpacing: 4,
-                  children: [
+                    const SizedBox(width: 10),
                     Text(
-                      '${item.quantity} ${item.unitLabel} · ${formatGraveyardDate(item.disposedAt)}',
-                      style: mono.copyWith(color: palette.muted),
+                      formatRupiah(item.estimatedLoss),
+                      style: theme.textTheme.titleSmall?.copyWith(color: palette.blood),
                     ),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          formatRupiah(item.estimatedLoss),
-                          style: mono.copyWith(
-                            color: palette.blood,
-                            fontWeight: FontWeight.w700,
-                          ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: palette.background,
+                    borderRadius: BorderRadius.circular(4),
+                    border: Border.all(color: palette.line.withValues(alpha: 0.6)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        item.reasonLabel.isEmpty ? item.reason : item.reasonLabel,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          fontSize: 12.5,
+                          color: palette.ember,
+                          fontWeight: FontWeight.w700,
                         ),
-                        const SizedBox(width: 8),
+                      ),
+                      if (item.notes.trim().isNotEmpty) ...[
+                        const SizedBox(height: 4),
                         Text(
-                          '${item.estimatedCarbonKg.toStringAsFixed(2)} kg CO₂e',
-                          style: mono.copyWith(color: palette.frost),
+                          '"${item.notes.trim()}"',
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: small?.copyWith(fontStyle: FontStyle.italic),
                         ),
                       ],
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  spacing: 10,
+                  runSpacing: 4,
+                  children: [
+                    Text.rich(
+                      TextSpan(children: [
+                        const TextSpan(text: 'Dibuang: '),
+                        TextSpan(
+                          text: formatGraveyardDate(item.disposedAt),
+                          style: TextStyle(fontWeight: FontWeight.w700, color: palette.ink),
+                        ),
+                      ]),
+                      style: small,
                     ),
+                    if (item.expiryDate != null && item.expiryDate!.isNotEmpty)
+                      Text('Expired: ${formatGraveyardDate(item.expiryDate)}', style: small),
                   ],
                 ),
-              ),
-              if (onEdit != null || onDelete != null) ...[
+                const SizedBox(height: 10),
+                Divider(height: 1, color: palette.line.withValues(alpha: 0.5)),
                 const SizedBox(height: 8),
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.start,
                   children: [
-                    if (onEdit != null)
-                      TextButton.icon(
-                        key: Key('graveyard-item-edit-${item.id}'),
-                        style: TextButton.styleFrom(
-                          minimumSize: Size.zero,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 4,
-                          ),
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    Expanded(
+                      child: Tooltip(
+                        message: 'Estimasi jejak emisi karbon limbah',
+                        child: Text(
+                          '~${item.estimatedCarbonKg.toStringAsFixed(2)} kg CO₂e',
+                          style: small?.copyWith(color: palette.frost),
                         ),
+                      ),
+                    ),
+                    if (onEdit != null)
+                      TextButton(
+                        key: Key('graveyard-item-edit-${item.id}'),
+                        style: linkStyle.copyWith(foregroundColor: WidgetStatePropertyAll(palette.ink)),
                         onPressed: onEdit,
-                        icon: const Icon(Icons.edit_outlined, size: 15),
-                        label: const Text('Edit'),
+                        child: const Text('Edit'),
                       ),
                     if (onEdit != null && onDelete != null)
-                      const SizedBox(width: 4),
+                      Text('·', style: small),
                     if (onDelete != null)
-                      TextButton.icon(
+                      TextButton(
                         key: Key('graveyard-item-delete-${item.id}'),
-                        style: TextButton.styleFrom(
-                          foregroundColor: palette.blood,
-                          minimumSize: Size.zero,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 4,
-                          ),
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        ),
+                        style: linkStyle.copyWith(foregroundColor: WidgetStatePropertyAll(palette.blood)),
                         onPressed: onDelete,
-                        icon: const Icon(Icons.delete_outline, size: 15),
-                        label: const Text('Hapus'),
+                        child: const Text('Hapus'),
                       ),
                   ],
                 ),
               ],
-            ],
+            ),
           ),
         ),
       ),

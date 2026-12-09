@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/api_client.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/pn/pn_page.dart';
 import '../../widgets/pn/pn_widgets.dart';
 import 'models/recipe.dart';
 import 'recipe_alchemist_service.dart';
@@ -96,29 +97,37 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
     final diet = recipe.dietLabel;
     final steps = recipe.instructionSteps;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Detail resep'),
-        actions: [
-          if (recipe.isOwner) ...[
-            IconButton(
-              key: const Key('recipe-detail-edit'),
-              tooltip: 'Ubah resep',
-              onPressed: _busy ? null : _edit,
-              icon: const Icon(Icons.edit_outlined),
-            ),
-            IconButton(
-              key: const Key('recipe-detail-delete'),
-              tooltip: 'Hapus resep',
-              onPressed: _busy ? null : _delete,
-              icon: const Icon(Icons.delete_outline),
-            ),
-          ],
-        ],
-      ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+    return PnScaffold(
+      activeModule: 2,
+      body: PnPageList(
         children: [
+          Row(
+            children: [
+              Expanded(child: Text('Detail resep', style: PnType.label(context, color: palette.hex, size: 12))),
+              if (recipe.isOwner) ...[
+                Tooltip(
+                  message: 'Ubah resep',
+                  child: OutlinedButton(
+                    key: const Key('recipe-detail-edit'),
+                    style: OutlinedButton.styleFrom(minimumSize: const Size(0, 38)),
+                    onPressed: _busy ? null : _edit,
+                    child: const Text('Ubah'),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Tooltip(
+                  message: 'Hapus resep',
+                  child: TextButton(
+                    key: const Key('recipe-detail-delete'),
+                    style: TextButton.styleFrom(foregroundColor: palette.blood),
+                    onPressed: _busy ? null : _delete,
+                    child: const Text('Hapus'),
+                  ),
+                ),
+              ],
+            ],
+          ),
+          const SizedBox(height: 18),
           if (recipe.hasImage)
             Center(child: RecipeThumbnail(url: recipe.imageUrl, size: 160))
           else
@@ -127,7 +136,7 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
           Text(
             recipe.title,
             key: const Key('recipe-detail-title'),
-            style: theme.textTheme.headlineMedium,
+            style: PnType.heading(context, size: 32),
           ),
           if (recipe.username.isNotEmpty)
             Text(

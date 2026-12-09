@@ -177,7 +177,7 @@ void main() {
     expect(find.text('Simpan'), findsNothing);
 
     // Resep tersimpan muncul di Koleksi Saya (id baru = 4).
-    await tester.tap(find.widgetWithText(Tab, 'Koleksi Saya'));
+    await tester.tap(find.widgetWithText(Tab, 'Koleksi saya'));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('recipe-card-4')), findsOneWidget);
   });

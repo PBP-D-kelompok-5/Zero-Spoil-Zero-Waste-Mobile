@@ -296,7 +296,8 @@ void main() {
 
   testWidgets('layout tablet (>=600px) merender grid 2 kolom tanpa overflow',
       (tester) async {
-    tester.view.physicalSize = const Size(900, 800);
+    // Tinggi cukup untuk hero, ringkasan, dan filter di atas daftar.
+    tester.view.physicalSize = const Size(900, 2400);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
