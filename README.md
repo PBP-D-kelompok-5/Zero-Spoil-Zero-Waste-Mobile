@@ -8,7 +8,7 @@
 
 | | |
 |---|---|
-| Unduh APK | _menyusul setelah Checkpoint 1_ |
+| Unduh APK (GitHub Release) | https://github.com/PBP-D-kelompok-5/Zero-Spoil-Zero-Waste-Mobile/releases/latest |
 | Desain aplikasi mobile (Figma) | https://www.figma.com/design/CSdxa6zQOO9W5WI4mnlaJF/Pantry-Necromancer-%E2%80%94-Design-System-and-Mobile-Design?node-id=73-456 |
 | Design system situs (Figma, acuan tema) | https://www.figma.com/design/CSdxa6zQOO9W5WI4mnlaJF/Pantry-Necromancer-%E2%80%94-Design-System-and-Mobile-Design |
 | Situs web (PWS) | https://michael-evan51-pantry-necromancer.pws.cs.ui.ac.id/ |
@@ -85,7 +85,7 @@ di repo Django.
 
 Base URL: `https://michael-evan51-pantry-necromancer.pws.cs.ui.ac.id`
 
-| Modul | Endpoint (Checkpoint 1) | Fungsi |
+| Modul | Endpoint | Fungsi |
 |---|---|---|
 | Auth | `POST /api/auth/login/` | Login, membuat session |
 | Auth | `POST /api/auth/register/` | Daftar akun |
@@ -94,11 +94,12 @@ Base URL: `https://michael-evan51-pantry-necromancer.pws.cs.ui.ac.id`
 | Auth | `GET /api/auth/csrf/` | Token CSRF untuk request tulis |
 | Death Clock | `GET/POST /api/death-clock/items/`, `GET/PUT/PATCH/DELETE /api/death-clock/items/{id}/`, `POST .../items/{id}/resurrect/`, `.../revive/`, `.../quantity/`, `GET /api/death-clock/summary/`, `POST /api/death-clock/demo-data/` | Inventaris bahan pribadi: daftar, detail, tambah, ubah, hapus, tandai sudah diolah, ubah jumlah, ringkasan status, data contoh |
 | Recipe Alchemist | `GET/POST /api/recipes/?scope=mine\|community`, `GET/PUT/PATCH/DELETE /api/recipes/{id}/`, `GET /api/recipes/search/`, `POST /api/recipes/save/` | Resep pribadi dan komunitas: daftar, detail, tulis, ubah, hapus; cari resep dari bahan lewat Spoonacular; simpan hasil pencarian ke koleksi |
-| Dead Drop | `GET /api/dead-drop/listings/?status=`, `GET /api/dead-drop/listings/{id}/` | Daftar dan detail listing |
-| Graveyard | `GET /api/graveyard/items/`, `GET /api/graveyard/items/{id}/` | Riwayat dan detail catatan limbah |
-| Grimoire | `GET /api/grimoire/guides/`, `GET /api/grimoire/guides/{id}/` | Daftar dan detail panduan |
+| Dead Drop | `GET/POST /api/dead-drop/listings/?status=`, `GET/PUT/PATCH/DELETE /api/dead-drop/listings/{id}/`, `POST .../listings/{id}/reserve/`, `.../cancel/`, `.../claim/`, `GET /api/dead-drop/geocode/?q=` | Papan berbagi surplus: daftar, detail, bagikan, ubah, hapus (pemilik); reservasi, batalkan reservasi, tandai sudah diambil; cari koordinat lokasi lewat OpenStreetMap |
+| Graveyard | `GET/POST /api/graveyard/items/?category=&reason=&q=&date_from=&date_to=`, `GET/PUT/PATCH/DELETE /api/graveyard/items/{id}/`, `GET /api/graveyard/analytics/`, `POST /api/graveyard/move/{pantry_item_id}/` | Catatan limbah pribadi: daftar dengan filter, detail, catat, ubah, hapus; ringkasan kerugian dan Haunting Wrapped; kuburkan bahan dari Death Clock |
+| Grimoire | `GET/POST /api/grimoire/guides/?q=&category=&method=`, `GET/PUT/PATCH/DELETE /api/grimoire/guides/{id}/`, `POST /api/grimoire/guides/{id}/upvote/` | Panduan pengawetan: daftar dengan filter, detail, tulis, ubah, hapus (penulis); upvote dan batalkan upvote |
 
-Endpoint tambah, ubah, hapus, dan aksi khusus setiap modul ditambahkan untuk pengumpulan akhir.
+Endpoint Death Clock, Graveyard, dan semua request tulis wajib login. Ubah dan hapus hanya boleh
+oleh pemilik data; pengguna lain dibalas 403 atau 404.
 
 #### Recipe Alchemist di aplikasi
 
@@ -179,3 +180,13 @@ flutter test
 ```
 
 Untuk Flutter web, port **5000** wajib dipakai karena hanya origin itu yang diizinkan CORS di Django.
+
+### 📦 Instal APK
+
+1. Buka [halaman Release terbaru](https://github.com/PBP-D-kelompok-5/Zero-Spoil-Zero-Waste-Mobile/releases/latest)
+   dan unduh `app-release.apk`.
+2. Buka file tersebut di HP Android, lalu izinkan instalasi dari sumber ini bila diminta.
+3. Aplikasi langsung memakai server PWS, jadi masuk dengan akun yang sama seperti di situs web.
+
+Membuat APK sendiri: `flutter build apk --release`, hasilnya ada di
+`build/app/outputs/flutter-apk/app-release.apk`.
