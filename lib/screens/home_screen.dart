@@ -46,15 +46,6 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  final _modulesKey = GlobalKey();
-
-  void _scrollToModules() {
-    final target = _modulesKey.currentContext;
-    if (target != null) {
-      Scrollable.ensureVisible(target, duration: const Duration(milliseconds: 400), curve: Curves.easeOutCubic);
-    }
-  }
-
   void _push(Widget screen) =>
       Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
 
@@ -71,28 +62,6 @@ class _HomeScreenState extends State<HomeScreen> {
           eyebrow: 'Sustainable Living · Food Waste',
           title: 'Bangkitkan sisa bahan. Kuburkan food waste.',
           highlight: 'Kuburkan',
-          lead: 'Pantry Necromancer membantu anak kost dan pemula masak memantau umur bahan di kulkas, '
-              'menemukan resep penyelamat, dan berbagi surplus sebelum terbuang.',
-          actions: user == null
-              ? [
-                  FilledButton(
-                    key: const Key('home-start'),
-                    onPressed: () => _push(const RegisterScreen()),
-                    child: const Text('Mulai gratis'),
-                  ),
-                  OutlinedButton(
-                    key: const Key('home-see-features'),
-                    onPressed: _scrollToModules,
-                    child: const Text('Lihat fitur'),
-                  ),
-                ]
-              : [
-                  FilledButton(
-                    key: const Key('home-see-features'),
-                    onPressed: _scrollToModules,
-                    child: const Text('Lihat fitur'),
-                  ),
-                ],
         ),
         if (user != null) ...[
           const SizedBox(height: 18),
@@ -109,7 +78,7 @@ class _HomeScreenState extends State<HomeScreen> {
         const SizedBox(height: 32),
         const _DeathClockPreview(),
         const SizedBox(height: 36),
-        KeyedSubtree(key: _modulesKey, child: const _ModuleRow()),
+        const _ModuleRow(),
         if (user == null) ...[
           const SizedBox(height: 40),
           _GuestCallToAction(
@@ -150,8 +119,6 @@ class _DeathClockPreview extends StatelessWidget {
                     ],
                   ),
                 ),
-                const SizedBox(width: 10),
-                PnBadge(label: 'Contoh tampilan', color: palette.muted),
               ],
             ),
             for (final item in _previewItems) ...[
