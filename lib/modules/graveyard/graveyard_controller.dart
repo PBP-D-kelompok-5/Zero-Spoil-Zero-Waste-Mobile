@@ -7,6 +7,21 @@ import 'graveyard_service.dart';
 import 'models/graveyard_analytics.dart';
 import 'models/graveyard_item.dart';
 
+/// Ringkasan hasil eksekusi penghapusan massal (batch delete).
+class BatchDeleteResult {
+  const BatchDeleteResult({
+    required this.deletedCount,
+    required this.failedCount,
+    this.errorMessage,
+  });
+
+  final int deletedCount;
+  final int failedCount;
+  final String? errorMessage;
+
+  bool get allSucceeded => failedCount == 0;
+}
+
 /// Pengelola state modul The Graveyard berbasis [ChangeNotifier] (`Provider`).
 ///
 /// Menyediakan:
@@ -32,6 +47,9 @@ class GraveyardController extends ChangeNotifier {
 
   bool _loading = false;
   bool _loadingAnalytics = false;
+  bool _batchDeleting = false;
+  bool _selectionMode = false;
+  final Set<int> _selectedIds = <int>{};
   String? _error;
   bool _isOfflineCache = false;
   bool _disposed = false;
@@ -49,6 +67,13 @@ class GraveyardController extends ChangeNotifier {
 
   bool get loading => _loading;
   bool get loadingAnalytics => _loadingAnalytics;
+  bool get batchDeleting => _batchDeleting;
+  bool get selectionMode => _selectionMode;
+  Set<int> get selectedIds => Set.unmodifiable(_selectedIds);
+  int get selectedCount => _selectedIds.length;
+  bool get allVisibleSelected =>
+      _items.isNotEmpty && _items.every((item) => _selectedIds.contains(item.id));
+  bool isSelected(int id) => _selectedIds.contains(id);
   String? get error => _error;
   bool get isOfflineCache => _isOfflineCache;
 
@@ -93,6 +118,9 @@ class GraveyardController extends ChangeNotifier {
       if (_disposed || seq != _requestSeq) return;
       _items = parsed;
       _lastSuccessfulItems = List.of(parsed);
+      final visibleIds = parsed.map((e) => e.id).toSet();
+      _selectedIds.removeWhere((id) => !visibleIds.contains(id));
+      if (parsed.isEmpty) _selectionMode = false;
       _loading = false;
       _error = null;
       _isOfflineCache = false;
@@ -200,8 +228,52 @@ class GraveyardController extends ChangeNotifier {
     _dateTo = null;
     _loading = false;
     _loadingAnalytics = false;
+    _batchDeleting = false;
+    _selectionMode = false;
+    _selectedIds.clear();
     _error = null;
     _isOfflineCache = false;
+    _safeNotify();
+  }
+
+  void enterSelectionMode({int? initialItemId}) {
+    if (_items.isEmpty) return;
+    _selectionMode = true;
+    if (initialItemId != null && _items.any((item) => item.id == initialItemId)) {
+      _selectedIds.add(initialItemId);
+    }
+    _safeNotify();
+  }
+
+  void exitSelectionMode() {
+    if (!_selectionMode && _selectedIds.isEmpty) return;
+    _selectionMode = false;
+    _selectedIds.clear();
+    _safeNotify();
+  }
+
+  void toggleItemSelection(int id) {
+    if (!_selectionMode) {
+      enterSelectionMode(initialItemId: id);
+      return;
+    }
+    if (_selectedIds.contains(id)) {
+      _selectedIds.remove(id);
+    } else {
+      _selectedIds.add(id);
+    }
+    _safeNotify();
+  }
+
+  void toggleSelectAllVisible() {
+    if (_items.isEmpty) return;
+    if (allVisibleSelected) {
+      _selectedIds.clear();
+    } else {
+      _selectedIds
+        ..clear()
+        ..addAll(_items.map((item) => item.id));
+    }
     _safeNotify();
   }
 
@@ -258,5 +330,72 @@ class GraveyardController extends ChangeNotifier {
       _safeNotify();
       rethrow;
     }
+  }
+
+  /// Menghapus seluruh item yang dicentang secara optimistis dan memanggil `DELETE`
+  /// berurutan untuk masing-masing item. Item yang gagal dihapus otomatis dikembalikan.
+  Future<BatchDeleteResult> deleteSelectedOptimistic() async {
+    final targets = <(int index, GraveyardItem item)>[];
+    for (var i = 0; i < _items.length; i++) {
+      if (_selectedIds.contains(_items[i].id)) {
+        targets.add((i, _items[i]));
+      }
+    }
+    if (targets.isEmpty) {
+      exitSelectionMode();
+      return const BatchDeleteResult(deletedCount: 0, failedCount: 0);
+    }
+
+    final targetIds = targets.map((entry) => entry.$2.id).toSet();
+    final previousCache = List.of(_lastSuccessfulItems);
+
+    _items = _items.where((item) => !targetIds.contains(item.id)).toList();
+    _lastSuccessfulItems =
+        _lastSuccessfulItems.where((item) => !targetIds.contains(item.id)).toList();
+    _selectionMode = false;
+    _selectedIds.clear();
+    _batchDeleting = true;
+    _safeNotify();
+
+    var deletedCount = 0;
+    final failed = <(int index, GraveyardItem item)>[];
+    String? firstError;
+
+    for (final entry in targets) {
+      try {
+        await _service.deleteItem(entry.$2.id);
+        deletedCount++;
+      } catch (error) {
+        failed.add(entry);
+        firstError ??= graveyardErrorText(error);
+      }
+    }
+
+    if (failed.isNotEmpty) {
+      final restored = List.of(_items);
+      for (final (originalIndex, item) in failed) {
+        if (!restored.any((existing) => existing.id == item.id)) {
+          restored.insert(originalIndex.clamp(0, restored.length), item);
+        }
+      }
+      _items = restored;
+      final failedIds = failed.map((e) => e.$2.id).toSet();
+      final succeededIds = targetIds.difference(failedIds);
+      _lastSuccessfulItems = previousCache
+          .where((item) => !succeededIds.contains(item.id))
+          .toList();
+    }
+
+    if (deletedCount > 0) {
+      unawaited(fetchAnalytics());
+    }
+
+    _batchDeleting = false;
+    _safeNotify();
+    return BatchDeleteResult(
+      deletedCount: deletedCount,
+      failedCount: failed.length,
+      errorMessage: firstError,
+    );
   }
 }

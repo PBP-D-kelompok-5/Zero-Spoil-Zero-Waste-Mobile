@@ -129,6 +129,39 @@ class _GraveyardViewState extends State<_GraveyardView> {
     }
   }
 
+  Future<void> _confirmAndBatchDelete(GraveyardController controller) async {
+    final selected = controller.items
+        .where((item) => controller.isSelected(item.id))
+        .toList();
+    if (selected.isEmpty) return;
+
+    final confirmed = await showReaperDeleteDialog(
+      context,
+      itemName: '${selected.length} catatan',
+      itemCount: selected.length,
+      previewNames: selected.map((item) => item.name).toList(),
+    );
+    if (!confirmed || !mounted) return;
+
+    final messenger = ScaffoldMessenger.of(context);
+    final result = await controller.deleteSelectedOptimistic();
+    if (!mounted) return;
+
+    final String message;
+    if (result.allSucceeded) {
+      message = '${result.deletedCount} catatan berhasil dilenyapkan dari Graveyard.';
+    } else if (result.deletedCount > 0) {
+      message =
+          '${result.deletedCount} catatan dihapus, ${result.failedCount} gagal: ${result.errorMessage ?? "kesalahan jaringan"}';
+    } else {
+      message =
+          'Gagal menghapus ${result.failedCount} catatan: ${result.errorMessage ?? "coba lagi."}';
+    }
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
   void _resetFilters(GraveyardController controller) {
     _searchDebounce?.cancel();
     _searchController.clear();
@@ -437,7 +470,16 @@ class _GraveyardViewState extends State<_GraveyardView> {
                         style: PnType.heading(context, size: 24),
                       ),
                     ),
-                    if (controller.hasActiveFilter)
+                    if (items.isNotEmpty && !controller.selectionMode)
+                      TextButton.icon(
+                        key: const Key('graveyard-select-mode-btn'),
+                        onPressed: controller.batchDeleting
+                            ? null
+                            : () => controller.enterSelectionMode(),
+                        icon: const Icon(Icons.checklist_outlined, size: 18),
+                        label: const Text('Pilih'),
+                      ),
+                    if (controller.hasActiveFilter && !controller.selectionMode)
                       TextButton(
                         key: const Key('graveyard-reset-filter'),
                         onPressed: () => _resetFilters(controller),
@@ -447,6 +489,15 @@ class _GraveyardViewState extends State<_GraveyardView> {
                 ),
                 const SizedBox(height: 10),
                 Divider(height: 1, color: palette.line.withValues(alpha: 0.6)),
+                if (controller.selectionMode) ...[
+                  const SizedBox(height: 12),
+                  _BatchSelectionBar(
+                    controller: controller,
+                    theme: theme,
+                    palette: palette,
+                    onDeleteSelected: () => _confirmAndBatchDelete(controller),
+                  ),
+                ],
                 const SizedBox(height: 16),
                 if (items.isEmpty)
                   _buildEmpty(context, controller, theme, palette)
@@ -681,19 +732,110 @@ class _GraveyardViewState extends State<_GraveyardView> {
   Widget _buildItemCard(GraveyardController controller, GraveyardItem item) =>
       GraveyardItemCard(
         item: item,
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => GraveyardDetailScreen(
-              itemId: item.id,
-              initialItem: item,
-              onUpdated: controller.applyUpdatedItem,
-              onDeleted: (_) => controller.loadAll(),
-            ),
-          ),
-        ),
+        selectionMode: controller.selectionMode,
+        selected: controller.isSelected(item.id),
+        onTap: controller.selectionMode
+            ? () => controller.toggleItemSelection(item.id)
+            : () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => GraveyardDetailScreen(
+                      itemId: item.id,
+                      initialItem: item,
+                      onUpdated: controller.applyUpdatedItem,
+                      onDeleted: (_) => controller.loadAll(),
+                    ),
+                  ),
+                ),
+        onLongPress: controller.selectionMode
+            ? null
+            : () => controller.enterSelectionMode(initialItemId: item.id),
         onEdit: () => _openEditForm(controller, item),
         onDelete: () => _confirmAndDelete(controller, item),
       );
+}
+
+class _BatchSelectionBar extends StatelessWidget {
+  const _BatchSelectionBar({
+    required this.controller,
+    required this.theme,
+    required this.palette,
+    required this.onDeleteSelected,
+  });
+
+  final GraveyardController controller;
+  final ThemeData theme;
+  final PnPalette palette;
+  final VoidCallback onDeleteSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final selectedCount = controller.selectedCount;
+    return Card(
+      key: const Key('graveyard-batch-bar'),
+      margin: EdgeInsets.zero,
+      color: palette.raised.withValues(alpha: 0.7),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        child: Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextButton(
+                  key: const Key('graveyard-select-all-btn'),
+                  onPressed: controller.toggleSelectAllVisible,
+                  child: Text(
+                    controller.allVisibleSelected
+                        ? 'Batal pilih semua'
+                        : 'Pilih semua',
+                  ),
+                ),
+                Text(
+                  '$selectedCount dipilih',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: palette.muted,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextButton(
+                  key: const Key('graveyard-select-cancel-btn'),
+                  onPressed: controller.exitSelectionMode,
+                  child: const Text('Batal'),
+                ),
+                const SizedBox(width: 6),
+                FilledButton.icon(
+                  key: const Key('graveyard-batch-delete-btn'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: palette.blood,
+                    foregroundColor: theme.colorScheme.onError,
+                    minimumSize: const Size(0, 38),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 8,
+                    ),
+                  ),
+                  onPressed: (selectedCount == 0 || controller.batchDeleting)
+                      ? null
+                      : onDeleteSelected,
+                  icon: const Icon(Icons.delete_outline, size: 18),
+                  label: Text('Hapus ($selectedCount)'),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class _ErrorCard extends StatelessWidget {
