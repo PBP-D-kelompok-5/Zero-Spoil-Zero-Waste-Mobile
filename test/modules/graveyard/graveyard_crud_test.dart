@@ -36,6 +36,7 @@ class _FakeGraveyardServer {
   int nextId = 2;
   bool failNextCreateWith400 = false;
   bool failNextDelete = false;
+  final Set<int> failDeleteIds = <int>{};
   bool failNextListWithNetworkError = false;
 
   Future<http.Response> handle(http.Request request) async {
@@ -140,7 +141,7 @@ class _FakeGraveyardServer {
         return http.Response(jsonEncode(updated), 200);
       }
       if (request.method == 'DELETE') {
-        if (failNextDelete) {
+        if (failNextDelete || failDeleteIds.remove(id)) {
           failNextDelete = false;
           return http.Response(jsonEncode({'detail': 'Gagal menghapus di server'}), 500);
         }
@@ -160,6 +161,16 @@ Widget _wrapApp(ApiClient api) => ChangeNotifierProvider<ApiClient>.value(
         home: const GraveyardScreen(),
       ),
     );
+
+Future<void> _holdConfirmDelete(WidgetTester tester) async {
+  final target = find.byKey(const Key('graveyard-delete-confirm'));
+  await tester.ensureVisible(target);
+  final gesture = await tester.startGesture(tester.getCenter(target));
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 1600));
+  await gesture.up();
+  await tester.pumpAndSettle();
+}
 
 void main() {
   setUpAll(() => AppTheme.googleFontsEnabled = false);
@@ -292,8 +303,7 @@ void main() {
     server.failNextDelete = true;
     await tester.tap(find.byKey(const Key('graveyard-item-delete-1')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('graveyard-delete-confirm')));
-    await tester.pumpAndSettle();
+    await _holdConfirmDelete(tester);
 
     expect(find.text('Susu UHT'), findsOneWidget);
     expect(find.text('Gagal menghapus di server'), findsOneWidget);
@@ -301,8 +311,7 @@ void main() {
     // 3. Konfirmasi berhasil -> item terhapus dan empty state muncul.
     await tester.tap(find.byKey(const Key('graveyard-item-delete-1')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('graveyard-delete-confirm')));
-    await tester.pumpAndSettle();
+    await _holdConfirmDelete(tester);
 
     expect(find.text('Susu UHT'), findsNothing);
     expect(
@@ -332,5 +341,84 @@ void main() {
 
     expect(find.byKey(const Key('graveyard-offline-banner')), findsOneWidget);
     expect(find.text('Susu UHT'), findsOneWidget);
+  });
+
+  testWidgets(
+      'checklist hapus mendukung pilih semua, batal, hapus massal, dan rollback parsial',
+      (tester) async {
+    final server = _FakeGraveyardServer();
+    server.items.addAll([
+      {
+        ...server.items.first,
+        'id': 2,
+        'name': 'Roti Tawar',
+        'category': 'GRAIN',
+        'category_label': 'Biji-bijian & Makanan Kering',
+      },
+      {
+        ...server.items.first,
+        'id': 3,
+        'name': 'Bayam Layu',
+        'category': 'VEG',
+        'category_label': 'Sayur & Buah',
+      },
+    ]);
+
+    final api = ApiClient(
+      baseUrl: 'https://pws.example',
+      httpClient: MockClient(server.handle),
+    );
+    await api.login('adam', 'pw');
+
+    await tester.pumpWidget(_wrapApp(api));
+    await tester.pumpAndSettle();
+
+    // Masuk ke mode pilih (checklist) lalu batal.
+    await tester.ensureVisible(find.byKey(const Key('graveyard-select-mode-btn')));
+    await tester.tap(find.byKey(const Key('graveyard-select-mode-btn')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('graveyard-batch-bar')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('graveyard-select-cancel-btn')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('graveyard-batch-bar')), findsNothing);
+
+    // Masuk lagi, pilih item 1 dan 2, lalu picu kegagalan parsial pada item 2.
+    await tester.tap(find.byKey(const Key('graveyard-select-mode-btn')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('graveyard-item-checkbox-1')));
+    await tester.tap(find.byKey(const Key('graveyard-item-checkbox-2')));
+    await tester.pumpAndSettle();
+    expect(find.text('2 dipilih'), findsOneWidget);
+
+    server.failDeleteIds.add(2);
+    await tester.tap(find.byKey(const Key('graveyard-batch-delete-btn')));
+    await tester.pumpAndSettle();
+    expect(find.text('RITUAL PEMUSNAHAN MASSAL'), findsOneWidget);
+    expect(find.textContaining('2 catatan terpilih'), findsOneWidget);
+    await _holdConfirmDelete(tester);
+
+    // Item 1 terhapus, item 2 (gagal) kembali, item 3 (tidak dipilih) tetap ada.
+    expect(find.text('Susu UHT'), findsNothing);
+    expect(find.text('Roti Tawar'), findsOneWidget);
+    expect(find.text('Bayam Layu'), findsOneWidget);
+    expect(find.textContaining('1 catatan dihapus, 1 gagal'), findsOneWidget);
+
+    // Pilih semua item tersisa lalu hapus massal hingga sukses penuh.
+    await tester.tap(find.byKey(const Key('graveyard-select-mode-btn')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('graveyard-select-all-btn')));
+    await tester.pumpAndSettle();
+    expect(find.text('2 dipilih'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('graveyard-batch-delete-btn')));
+    await tester.pumpAndSettle();
+    await _holdConfirmDelete(tester);
+
+    expect(find.text('Roti Tawar'), findsNothing);
+    expect(find.text('Bayam Layu'), findsNothing);
+    expect(
+      find.text('2 catatan berhasil dilenyapkan dari Graveyard.'),
+      findsOneWidget,
+    );
   });
 }
