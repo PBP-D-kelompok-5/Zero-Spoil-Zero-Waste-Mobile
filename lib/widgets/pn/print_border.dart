@@ -132,10 +132,21 @@ class PrintInputBorder extends OutlineInputBorder {
     super.gapPadding,
     this.shadowOffset = 0,
     this.shadowColor = const Color(0x00000000),
+    this.labelInset = 0,
+    this.fillColor,
   });
 
   final double shadowOffset;
   final Color shadowColor;
+
+  /// Jarak dari atas kontainer ke garis kotak saat label mengambang tampil.
+  /// Label lalu berada di atas kotak (seperti `pn-label` di situs), bukan di
+  /// celah garis. Pasangkan dengan `contentPadding.top` yang ditambah sebesar ini.
+  final double labelInset;
+
+  /// Warna isi kotak. Dipakai di sini (bukan `filled`) supaya isinya ikut
+  /// bergeser bersama kotak.
+  final Color? fillColor;
 
   @override
   PrintInputBorder copyWith({
@@ -149,6 +160,8 @@ class PrintInputBorder extends OutlineInputBorder {
         gapPadding: gapPadding ?? this.gapPadding,
         shadowOffset: shadowOffset,
         shadowColor: shadowColor,
+        labelInset: labelInset,
+        fillColor: fillColor,
       );
 
   @override
@@ -161,6 +174,8 @@ class PrintInputBorder extends OutlineInputBorder {
         gapPadding: lerpDouble(a.gapPadding, gapPadding, t)!,
         shadowOffset: lerpDouble(from?.shadowOffset ?? 0, shadowOffset, t)!,
         shadowColor: Color.lerp(from?.shadowColor ?? shadowColor.withValues(alpha: 0), shadowColor, t)!,
+        labelInset: lerpDouble(from?.labelInset ?? labelInset, labelInset, t)!,
+        fillColor: Color.lerp(from?.fillColor ?? fillColor, fillColor, t),
       );
     }
     return super.lerpFrom(a, t);
@@ -176,6 +191,8 @@ class PrintInputBorder extends OutlineInputBorder {
         gapPadding: lerpDouble(gapPadding, b.gapPadding, t)!,
         shadowOffset: lerpDouble(shadowOffset, to?.shadowOffset ?? 0, t)!,
         shadowColor: Color.lerp(shadowColor, to?.shadowColor ?? shadowColor.withValues(alpha: 0), t)!,
+        labelInset: lerpDouble(labelInset, to?.labelInset ?? labelInset, t)!,
+        fillColor: Color.lerp(fillColor, to?.fillColor ?? fillColor, t),
       );
     }
     return super.lerpTo(b, t);
@@ -190,8 +207,12 @@ class PrintInputBorder extends OutlineInputBorder {
     double gapPercentage = 0.0,
     TextDirection? textDirection,
   }) {
+    // Ada label mengambang (celah > 0): kotak digeser ke bawah label.
+    final hasLabel = gapExtent > 0 && gapPercentage > 0;
+    final inset = hasLabel ? labelInset * gapPercentage : 0.0;
+    final box = Rect.fromLTRB(rect.left, rect.top + inset, rect.right, rect.bottom);
+    final rrect = borderRadius.toRRect(box);
     if (shadowOffset > 0 && shadowColor.a > 0) {
-      final rrect = borderRadius.toRRect(rect);
       final shadow = Path()..addRRect(rrect.shift(Offset(shadowOffset, shadowOffset)));
       final body = Path()..addRRect(rrect);
       canvas.drawPath(
@@ -199,9 +220,18 @@ class PrintInputBorder extends OutlineInputBorder {
         Paint()..color = shadowColor,
       );
     }
+    final fill = fillColor;
+    if (fill != null) canvas.drawRRect(rrect, Paint()..color = fill);
+    if (labelInset > 0) {
+      // Garis utuh tanpa celah label.
+      if (borderSide.style != BorderStyle.none && borderSide.width > 0) {
+        canvas.drawRRect(rrect.deflate(borderSide.width / 2), borderSide.toPaint());
+      }
+      return;
+    }
     super.paint(
       canvas,
-      rect,
+      box,
       gapStart: gapStart,
       gapExtent: gapExtent,
       gapPercentage: gapPercentage,
@@ -214,10 +244,12 @@ class PrintInputBorder extends OutlineInputBorder {
       other is PrintInputBorder &&
       super == other &&
       other.shadowOffset == shadowOffset &&
-      other.shadowColor == shadowColor;
+      other.shadowColor == shadowColor &&
+      other.labelInset == labelInset &&
+      other.fillColor == fillColor;
 
   @override
-  int get hashCode => Object.hash(super.hashCode, shadowOffset, shadowColor);
+  int get hashCode => Object.hash(super.hashCode, shadowOffset, shadowColor, labelInset, fillColor);
 }
 
 /// Garis ganda di bawah app bar, seperti kop almanak di navbar situs.

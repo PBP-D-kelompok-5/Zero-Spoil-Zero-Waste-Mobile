@@ -46,3 +46,6 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Log tes lokal (flutter test > test-log.txt)
+test-log.txt

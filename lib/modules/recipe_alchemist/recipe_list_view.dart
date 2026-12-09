@@ -8,6 +8,7 @@ import 'recipe_alchemist_service.dart';
 import 'recipe_detail_screen.dart';
 import 'recipe_form_screen.dart';
 import 'widgets/recipe_card.dart';
+import '../../widgets/pn/pn_page.dart';
 import 'widgets/recipe_message_list.dart';
 
 /// Daftar resep untuk satu [RecipeScope] (`GET /api/recipes/?scope=...`).
@@ -65,67 +66,76 @@ class _RecipeListViewState extends State<RecipeListView> {
 
   @override
   Widget build(BuildContext context) {
-    final list = RefreshIndicator(
+    return RefreshIndicator(
       onRefresh: _refresh,
       child: FutureBuilder<List<Recipe>>(
         future: _recipes,
         builder: (context, snapshot) {
+          final content = <Widget>[];
           if (snapshot.connectionState != ConnectionState.done) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (snapshot.hasError) {
-            return RecipeMessageList(
-              icon: Icons.cloud_off,
+            content.add(const Padding(
+              padding: EdgeInsets.all(32),
+              child: Center(child: CircularProgressIndicator()),
+            ));
+          } else if (snapshot.hasError) {
+            content.add(RecipeMessageCard(
               message: recipeAlchemistErrorText(snapshot.error!),
               action: OutlinedButton(
                 key: const Key('recipe-retry'),
                 onPressed: _refresh,
                 child: const Text('Coba lagi'),
               ),
-            );
+            ));
+          } else {
+            final recipes = snapshot.data ?? const <Recipe>[];
+            if (recipes.isEmpty) {
+              content.add(RecipeMessageCard(
+                message: _isMine
+                    ? 'Koleksimu masih kosong. Simpan hasil pencarian atau tulis resepmu sendiri.'
+                    : 'Belum ada resep yang dibagikan ke komunitas.',
+              ));
+            } else {
+              for (final recipe in recipes) {
+                content
+                  ..add(RecipeCard(
+                    key: Key('recipe-card-${recipe.id}'),
+                    recipe: recipe,
+                    showAuthor: !_isMine,
+                    onTap: () => _openDetail(recipe),
+                  ))
+                  ..add(const SizedBox(height: 16));
+              }
+            }
           }
-          final recipes = snapshot.data ?? const <Recipe>[];
-          if (recipes.isEmpty) {
-            return RecipeMessageList(
-              icon: Icons.menu_book_outlined,
-              message: _isMine
-                  ? 'Koleksimu masih kosong. Tulis resepmu sendiri, atau simpan resep dari tab Cari.'
-                  : 'Belum ada resep yang dibagikan ke komunitas.',
-            );
-          }
-          return ListView.separated(
+          return ListView(
             physics: const AlwaysScrollableScrollPhysics(),
-            // Ruang bawah supaya kartu terakhir tidak tertutup tombol tulis.
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
-            itemCount: recipes.length,
-            separatorBuilder: (_, _) => const SizedBox(height: 12),
-            itemBuilder: (context, index) => RecipeCard(
-              key: Key('recipe-card-${recipes[index].id}'),
-              recipe: recipes[index],
-              showAuthor: !_isMine,
-              onTap: () => _openDetail(recipes[index]),
-            ),
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Expanded(
+                    child: Text(
+                      _isMine ? 'Koleksi resepku' : 'Resep dari komunitas',
+                      style: PnType.heading(context, size: 28),
+                    ),
+                  ),
+                  if (_isMine) ...[
+                    const SizedBox(width: 12),
+                    FilledButton(
+                      key: const Key('recipe-add'),
+                      onPressed: _openForm,
+                      child: const Text('+ Resep baru'),
+                    ),
+                  ],
+                ],
+              ),
+              const SizedBox(height: 20),
+              ...content,
+            ],
           );
         },
       ),
-    );
-
-    if (!_isMine) return list;
-    return Stack(
-      children: [
-        Positioned.fill(child: list),
-        Positioned(
-          right: 16,
-          bottom: 16,
-          child: FloatingActionButton.extended(
-            key: const Key('recipe-add'),
-            heroTag: null,
-            onPressed: _openForm,
-            icon: const Icon(Icons.add),
-            label: const Text('Tulis resep'),
-          ),
-        ),
-      ],
     );
   }
 }

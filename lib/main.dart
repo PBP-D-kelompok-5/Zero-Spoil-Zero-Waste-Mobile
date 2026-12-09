@@ -5,8 +5,11 @@ import 'core/api_client.dart';
 import 'screens/home_shell.dart';
 import 'screens/login_screen.dart';
 import 'theme/app_theme.dart';
+import 'theme/theme_controller.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await ThemeController.load();
   runApp(PantryNecromancerApp(api: ApiClient()));
 }
 
@@ -21,13 +24,17 @@ class PantryNecromancerApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return ChangeNotifierProvider<ApiClient>.value(
       value: api,
-      child: MaterialApp(
-        title: 'Pantry Necromancer',
-        debugShowCheckedModeBanner: false,
-        theme: AppTheme.light(),
-        darkTheme: AppTheme.dark(),
-        themeMode: ThemeMode.system,
-        home: const StartupGate(),
+      // Tombol Siang/Malam di kop mengganti ThemeController.mode.
+      child: ValueListenableBuilder<ThemeMode>(
+        valueListenable: ThemeController.mode,
+        builder: (context, mode, _) => MaterialApp(
+          title: 'Pantry Necromancer',
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.light(),
+          darkTheme: AppTheme.dark(),
+          themeMode: mode,
+          home: const StartupGate(),
+        ),
       ),
     );
   }

@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/api_client.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/pn/pn_page.dart';
 import '../../widgets/pn/pn_widgets.dart';
 import 'grimoire_form_screen.dart';
 import 'models/guide.dart';
@@ -168,25 +169,42 @@ class _GrimoireDetailScreenState extends State<GrimoireDetailScreen> {
         if (didPop) return;
         Navigator.of(context).pop(_hasChanged);
       },
-      child: Scaffold(
-        appBar: AppBar(
-          title: Text(guide?.title ?? 'Detail Grimoire'),
-          actions: [
-            if (guide != null) ...[
-              IconButton(
-                tooltip: 'Edit Panduan',
-                icon: const Icon(Icons.edit_outlined),
-                onPressed: _editGuide,
+      child: PnScaffold(
+        activeModule: 5,
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 10, 0),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text('PRESERVATION GRIMOIRE', style: PnType.label(context, color: palette.frost, size: 12)),
+                  ),
+                  if (guide != null) ...[
+                    Tooltip(
+                      message: 'Edit Panduan',
+                      child: OutlinedButton(
+                        style: OutlinedButton.styleFrom(minimumSize: const Size(0, 38)),
+                        onPressed: _editGuide,
+                        child: const Text('Edit'),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Tooltip(
+                      message: 'Hapus Panduan',
+                      child: TextButton(
+                        style: TextButton.styleFrom(foregroundColor: palette.blood),
+                        onPressed: _deleteGuide,
+                        child: const Text('Hapus'),
+                      ),
+                    ),
+                  ],
+                ],
               ),
-              IconButton(
-                tooltip: 'Hapus Panduan',
-                icon: const Icon(Icons.delete_outline),
-                onPressed: _deleteGuide,
-              ),
-            ],
-          ],
-        ),
-        body: _isLoading && guide == null
+            ),
+            Expanded(
+              child: _isLoading && guide == null
             ? const Center(child: CircularProgressIndicator())
             : _error != null && guide == null
                 ? Center(
@@ -220,7 +238,7 @@ class _GrimoireDetailScreenState extends State<GrimoireDetailScreen> {
                         const SizedBox(height: 8),
                         Text(
                           guide.title,
-                          style: Theme.of(context).textTheme.headlineMedium,
+                          style: PnType.heading(context, size: 32),
                         ),
                         const SizedBox(height: 8),
                         Row(
@@ -270,6 +288,9 @@ class _GrimoireDetailScreenState extends State<GrimoireDetailScreen> {
                       ],
                     ),
                   ),
+            ),
+          ],
+        ),
       ),
     );
   }

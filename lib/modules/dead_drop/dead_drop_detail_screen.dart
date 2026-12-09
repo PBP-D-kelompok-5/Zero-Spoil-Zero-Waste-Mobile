@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/api_client.dart';
 import '../../widgets/pn/print_border.dart';
+import '../../widgets/pn/pn_page.dart';
 import '../../widgets/pn/pn_widgets.dart';
 import '../../theme/app_theme.dart';
 import '../../screens/login_screen.dart';
@@ -182,8 +183,8 @@ class _DeadDropDetailScreenState extends State<DeadDropDetailScreen> {
     final api = context.watch<ApiClient>();
     final palette = PnPalette.of(context);
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Detail makanan')),
+    return PnScaffold(
+      activeModule: 3,
       body: FutureBuilder<FoodListing>(
         future: _listing,
         builder: (context, snapshot) {
@@ -212,12 +213,13 @@ class _DeadDropDetailScreenState extends State<DeadDropDetailScreen> {
           final isOwner = username != null && listing.owner == username;
           final isReserver = username != null && listing.reservedBy == username;
 
-          return ListView(
-            padding: const EdgeInsets.all(16),
+          return PnPageList(
             children: [
+              Text('Detail makanan', style: PnType.label(context, color: palette.ember, size: 12)),
+              const SizedBox(height: 8),
               Text(
                 listing.foodName,
-                style: Theme.of(context).textTheme.headlineMedium,
+                style: PnType.heading(context, size: 34),
               ),
               const SizedBox(height: 10),
               Wrap(

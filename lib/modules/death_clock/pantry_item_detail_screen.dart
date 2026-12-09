@@ -5,11 +5,13 @@ import 'package:provider/provider.dart';
 
 import '../../core/api_client.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/pn/pn_page.dart';
 import '../../widgets/pn/print_border.dart';
 import '../../widgets/pn/pn_widgets.dart';
 import '../graveyard/bury_item_screen.dart';
 import '../graveyard/graveyard_screen.dart';
 import '../graveyard/models/graveyard_item.dart';
+import 'death_clock_screen.dart' show confirmPantryDelete;
 import 'death_clock_service.dart';
 import 'models/dates.dart';
 import 'models/pantry_choices.dart';
@@ -167,26 +169,7 @@ class _PantryItemDetailScreenState extends State<PantryItemDetailScreen> {
 
   Future<void> _delete() async {
     final name = _item.name;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Hapus bahan?'),
-        content: Text('$name akan dihapus dari inventaris dan tidak bisa dikembalikan.'),
-        actions: [
-          TextButton(
-            key: const Key('dc-delete-cancel'),
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Batal'),
-          ),
-          TextButton(
-            key: const Key('dc-delete-confirm'),
-            style: TextButton.styleFrom(foregroundColor: PnPalette.of(context).blood),
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Hapus'),
-          ),
-        ],
-      ),
-    );
+    final confirmed = await confirmPantryDelete(context, name);
     if (confirmed != true || !mounted) return;
 
     final service = _service;
@@ -210,27 +193,35 @@ class _PantryItemDetailScreenState extends State<PantryItemDetailScreen> {
     final item = _item;
     final color = palette.tone(item.status.tone);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Detail bahan'),
-        actions: [
-          IconButton(
-            key: const Key('dc-detail-edit'),
-            tooltip: 'Ubah bahan',
-            onPressed: _busy ? null : _edit,
-            icon: const Icon(Icons.edit_outlined),
-          ),
-          IconButton(
-            key: const Key('dc-detail-delete'),
-            tooltip: 'Hapus bahan',
-            onPressed: _busy ? null : _delete,
-            icon: const Icon(Icons.delete_outline),
-          ),
-        ],
-      ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+    return PnScaffold(
+      activeModule: 1,
+      body: PnPageList(
         children: [
+          Row(
+            children: [
+              Expanded(child: Text('Detail bahan', style: PnType.label(context, color: color, size: 12))),
+              Tooltip(
+                message: 'Ubah bahan',
+                child: OutlinedButton(
+                  key: const Key('dc-detail-edit'),
+                  style: OutlinedButton.styleFrom(minimumSize: const Size(0, 38)),
+                  onPressed: _busy ? null : _edit,
+                  child: const Text('Ubah'),
+                ),
+              ),
+              const SizedBox(width: 6),
+              Tooltip(
+                message: 'Hapus bahan',
+                child: TextButton(
+                  key: const Key('dc-detail-delete'),
+                  style: TextButton.styleFrom(foregroundColor: palette.blood),
+                  onPressed: _busy ? null : _delete,
+                  child: const Text('Hapus'),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
           Card(
             margin: EdgeInsets.zero,
             shape: PrintBorder(
@@ -252,7 +243,7 @@ class _PantryItemDetailScreenState extends State<PantryItemDetailScreen> {
                         child: Text(
                           item.name,
                           key: const Key('dc-detail-name'),
-                          style: theme.textTheme.headlineMedium,
+                          style: PnType.heading(context, size: 32),
                         ),
                       ),
                       const SizedBox(width: 12),

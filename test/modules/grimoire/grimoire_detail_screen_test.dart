@@ -35,7 +35,7 @@ void main() {
   testWidgets('menampilkan isi panduan dan ketiga indikator', (tester) async {
     await _openDetail(tester, withInitialGuide: false);
 
-    expect(find.text('Membekukan Daging Ayam per Porsi'), findsNWidgets(2)); // app bar + judul
+    expect(find.text('Membekukan Daging Ayam per Porsi'), findsOneWidget); // judul halaman
     expect(find.text('Daging & Protein'), findsOneWidget);
     expect(find.text('Freezing'), findsOneWidget);
     expect(find.text('Oleh @syarif'), findsOneWidget);
@@ -180,7 +180,7 @@ void main() {
 
     expect(server.guide(1)!['title'], 'Ayam Beku Tahan Lama');
     expect(server.requestsTo('PUT', '/api/grimoire/guides/1/'), hasLength(1));
-    expect(find.text('Ayam Beku Tahan Lama'), findsNWidgets(2));
+    expect(find.text('Ayam Beku Tahan Lama'), findsOneWidget);
     expect(find.text('Upvote (2)'), findsOneWidget); // jumlah upvote tetap
   });
 }

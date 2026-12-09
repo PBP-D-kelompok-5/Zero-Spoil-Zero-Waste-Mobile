@@ -1,11 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zero_spoil_zero_waste_mobile/modules/grimoire/grimoire_screen.dart';
+import 'package:zero_spoil_zero_waste_mobile/modules/grimoire/widgets/grimoire_guide_card.dart';
 import 'package:zero_spoil_zero_waste_mobile/theme/app_theme.dart';
 
 import 'fake_grimoire_server.dart';
 
 const _listPath = '/api/grimoire/guides/';
+
+/// Kartu panduan yang memuat judul [title].
+Finder _card(String title) =>
+    find.ancestor(of: find.text(title), matching: find.byType(GrimoireGuideCard));
 
 Future<FakeGrimoireServer> _openList(WidgetTester tester, {FakeGrimoireServer? server}) async {
   useTallScreen(tester);
@@ -25,7 +30,10 @@ void main() {
     expect(find.text('Menyimpan Beras Agar Tidak Berkutu'), findsOneWidget);
     expect(find.text('Acar Timun Kilat'), findsOneWidget);
     expect(find.text('Membekukan Daging Ayam per Porsi'), findsOneWidget);
-    expect(find.text('Daging & Protein • Freezing • ▲ 2'), findsOneWidget);
+    final ayamCard = _card('Membekukan Daging Ayam per Porsi');
+    expect(find.descendant(of: ayamCard, matching: find.text('DAGING & PROTEIN')), findsOneWidget);
+    expect(find.descendant(of: ayamCard, matching: find.text('FREEZING')), findsOneWidget);
+    expect(find.descendant(of: ayamCard, matching: find.text('👍 2')), findsOneWidget);
 
     final beras = tester.getTopLeft(find.text('Menyimpan Beras Agar Tidak Berkutu')).dy;
     final ayam = tester.getTopLeft(find.text('Membekukan Daging Ayam per Porsi')).dy;
@@ -123,7 +131,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(server.requestsTo('GET', _listPath), hasLength(2));
-    expect(find.text('Sayur & Buah • Pickling • ▲ 1'), findsOneWidget);
+    expect(find.descendant(of: _card('Acar Timun Kilat'), matching: find.text('👍 1')), findsOneWidget);
   });
 
   testWidgets('kembali dari detail tanpa perubahan tidak memuat ulang daftar', (tester) async {
@@ -137,12 +145,12 @@ void main() {
     expect(server.requestsTo('GET', _listPath), hasLength(1));
   });
 
-  testWidgets('tombol Panduan Baru membuat panduan lalu daftar dimuat ulang', (tester) async {
+  testWidgets('tombol Tulis panduan membuat panduan lalu daftar dimuat ulang', (tester) async {
     final server = FakeGrimoireServer();
     await server.api.login('syarif', 'rahasia');
     await _openList(tester, server: server);
 
-    await tester.tap(find.text('Panduan Baru'));
+    await tester.tap(find.text('+ Tulis panduan'));
     await tester.pumpAndSettle();
     expect(find.text('Tambah Panduan Grimoire'), findsOneWidget);
 
