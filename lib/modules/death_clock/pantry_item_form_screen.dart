@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/api_client.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/pn/pn_page.dart';
 import 'death_clock_service.dart';
 import 'models/dates.dart';
 import 'models/pantry_choices.dart';
@@ -143,13 +144,20 @@ class _PantryItemFormScreenState extends State<PantryItemFormScreen> {
     final muted = PnPalette.of(context).muted;
     final expiry = _draft.expiryDate;
 
-    return Scaffold(
-      appBar: AppBar(title: Text(_isEdit ? 'Ubah bahan' : 'Tambah bahan')),
+    return PnScaffold(
+      activeModule: 1,
       body: Form(
         key: _formKey,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+        child: PnPageList(
+          footer: false,
           children: [
+            Text(_isEdit ? 'Ubah bahan' : 'Tambah bahan', style: PnType.heading(context)),
+            const SizedBox(height: 8),
+            Text(
+              'Kosongkan tanggal kedaluwarsa bila belum tahu; Death Clock akan memperkirakannya.',
+              style: theme.textTheme.bodySmall?.copyWith(color: muted, fontSize: 14),
+            ),
+            const SizedBox(height: 24),
             TextFormField(
               key: const Key('dc-form-name'),
               controller: _name,
