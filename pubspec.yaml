@@ -40,6 +40,7 @@ dependencies:
   flutter_map: ^8.4.0
   latlong2: ^0.10.1
   shared_preferences: ^2.3.3
+  geolocator: ^14.2.0
   mobile_scanner: ^7.5.0
   sensors_plus: ^7.1.1
 

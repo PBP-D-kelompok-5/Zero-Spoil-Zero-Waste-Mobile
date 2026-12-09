@@ -4,15 +4,21 @@ import 'package:provider/provider.dart';
 import '../../core/api_client.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/pn/pn_page.dart';
+import 'dead_drop_location_service.dart';
 import 'dead_drop_service.dart';
 import 'models/food_listing.dart';
 import 'models/food_listing_draft.dart';
 import 'widgets/dead_drop_ui.dart';
 
 class DeadDropFormScreen extends StatefulWidget {
-  const DeadDropFormScreen({super.key, this.listing});
+  const DeadDropFormScreen({
+    super.key,
+    this.listing,
+    this.locationService,
+  });
 
   final FoodListing? listing;
+  final DeadDropLocationService? locationService;
 
   @override
   State<DeadDropFormScreen> createState() => _DeadDropFormScreenState();
@@ -30,12 +36,18 @@ class _DeadDropFormScreenState extends State<DeadDropFormScreen> {
 
   bool _saving = false;
   bool _geocoding = false;
+  bool _locating = false;
   String? _geocodeMessage;
   bool _geocodeIsError = false;
+  bool _canOpenLocationSettings = false;
+  bool _canOpenAppSettings = false;
   String? _pickupTimeError;
   ApiException? _serverError;
 
   bool get _isEdit => widget.listing != null;
+  bool get _locationBusy => _geocoding || _locating;
+  DeadDropLocationService get _locationService =>
+      widget.locationService ?? const GeolocatorDeadDropLocationService();
 
   @override
   void initState() {
@@ -132,12 +144,84 @@ class _DeadDropFormScreenState extends State<DeadDropFormScreen> {
     return null;
   }
 
+  static String _truncateLocation(String value) {
+    final trimmed = value.trim();
+    return trimmed.length <= 255
+        ? trimmed
+        : trimmed.substring(0, 255).trimRight();
+  }
+
+  Future<void> _useCurrentLocation() async {
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _locating = true;
+      _geocodeMessage = 'Mengambil lokasi GPS saat ini…';
+      _geocodeIsError = false;
+      _canOpenLocationSettings = false;
+      _canOpenAppSettings = false;
+    });
+
+    try {
+      final coords = await _locationService.getCurrentCoordinates();
+      if (!mounted) return;
+      _latitude.text = '${coords.latitude}';
+      _longitude.text = '${coords.longitude}';
+
+      setState(() {
+        _geocodeMessage = 'Koordinat GPS ditemukan. Mencari nama alamat…';
+        _geocodeIsError = false;
+      });
+
+      try {
+        final resolved = await DeadDropService(
+          context.read<ApiClient>(),
+        ).reverseGeocodeLocation(coords.latitude, coords.longitude);
+        if (!mounted) return;
+        final address = _truncateLocation(resolved.displayName);
+        if (address.isNotEmpty) {
+          _pickupLocation.text = address;
+        }
+        setState(() {
+          _geocodeMessage = 'Lokasi GPS ditemukan: ${resolved.displayName}';
+          _geocodeIsError = false;
+        });
+      } catch (_) {
+        if (!mounted) return;
+        setState(() {
+          _geocodeMessage =
+              'Koordinat GPS berhasil diambil. Alamat otomatis tidak tersedia, silakan isi nama lokasi secara manual.';
+          _geocodeIsError = false;
+        });
+      }
+    } on DeadDropLocationException catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _geocodeMessage = error.message;
+        _geocodeIsError = true;
+        _canOpenLocationSettings = error.canOpenLocationSettings;
+        _canOpenAppSettings = error.canOpenSettings;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _geocodeMessage = 'Lokasi saat ini tidak bisa diambil.';
+        _geocodeIsError = true;
+      });
+    } finally {
+      if (mounted) {
+        setState(() => _locating = false);
+      }
+    }
+  }
+
   Future<void> _geocodeLocation() async {
     final query = _pickupLocation.text.trim();
     if (query.isEmpty) {
       setState(() {
         _geocodeMessage = 'Masukkan nama atau alamat lokasi dulu.';
         _geocodeIsError = true;
+        _canOpenLocationSettings = false;
+        _canOpenAppSettings = false;
       });
       return;
     }
@@ -146,6 +230,8 @@ class _DeadDropFormScreenState extends State<DeadDropFormScreen> {
       _geocoding = true;
       _geocodeMessage = 'Sedang mencari lokasi…';
       _geocodeIsError = false;
+      _canOpenLocationSettings = false;
+      _canOpenAppSettings = false;
     });
 
     try {
@@ -324,13 +410,35 @@ class _DeadDropFormScreenState extends State<DeadDropFormScreen> {
                   ),
                   const SizedBox(height: 8),
                   OutlinedButton.icon(
+                    key: const Key('dd-form-gps'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: palette.ecto,
+                      side: BorderSide(color: palette.ecto, width: 1.5),
+                      backgroundColor: palette.ecto.withValues(alpha: 0.08),
+                    ),
+                    onPressed: (_locationBusy || _saving)
+                        ? null
+                        : _useCurrentLocation,
+                    icon: _locating
+                        ? SizedBox.square(
+                            dimension: 16,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: palette.ecto,
+                            ),
+                          )
+                        : const Icon(Icons.my_location),
+                    label: const Text('Gunakan lokasi saat ini'),
+                  ),
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
                     key: const Key('dd-form-geocode'),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: palette.frost,
                       side: BorderSide(color: palette.frost, width: 1.5),
                       backgroundColor: palette.frost.withValues(alpha: 0.08),
                     ),
-                    onPressed: (_geocoding || _saving)
+                    onPressed: (_locationBusy || _saving)
                         ? null
                         : _geocodeLocation,
                     icon: _geocoding
@@ -358,12 +466,39 @@ class _DeadDropFormScreenState extends State<DeadDropFormScreen> {
                           color: geocodeTone.withValues(alpha: 0.6),
                         ),
                       ),
-                      child: Text(
-                        _geocodeMessage!,
-                        key: const Key('dd-form-geocode-message'),
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: geocodeTone,
-                        ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _geocodeMessage!,
+                            key: const Key('dd-form-geocode-message'),
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: geocodeTone,
+                            ),
+                          ),
+                          if (_canOpenLocationSettings || _canOpenAppSettings)
+                            Align(
+                              alignment: Alignment.centerLeft,
+                              child: TextButton(
+                                key: const Key('dd-form-gps-settings'),
+                                style: TextButton.styleFrom(
+                                  padding: const EdgeInsets.only(top: 4),
+                                  minimumSize: Size.zero,
+                                  tapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
+                                  foregroundColor: geocodeTone,
+                                ),
+                                onPressed: _canOpenLocationSettings
+                                    ? _locationService.openLocationSettings
+                                    : _locationService.openAppSettings,
+                                child: Text(
+                                  _canOpenLocationSettings
+                                      ? 'Buka pengaturan GPS'
+                                      : 'Buka pengaturan aplikasi',
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
                     ),
                   ],
