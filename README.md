@@ -191,3 +191,22 @@ Untuk Flutter web, port **5000** wajib dipakai karena hanya origin itu yang diiz
 
 Membuat APK sendiri: `flutter build apk --release`, hasilnya ada di
 `build/app/outputs/flutter-apk/app-release.apk`.
+
+## AI DISCLOSURE
+
+### Modul 3: The Dead Drop
+
+### Alat yang Digunakan
+- **Google Antigravity** digunakan untuk backend Django DRF (`dead_drop/`) dan aplikasi mobile Flutter (`lib/modules/dead_drop/`, `test/modules/dead_drop/`).
+- Perubahan diverifikasi menggunakan standar `python manage.py test dead_drop`, `flutter analyze`, `flutter test` serta testing manual *end-to-end* di Chrome (`localhost:5000` dengan server Django lokal `localhost:8000` dan pws).
+
+### Strategi Prompt
+1. **Pengembangan bertahap berbasis fase (Fase 1–7):** Pengembangan fitur antara modul web dan mobile The Dead Drop dipecah menjadi 7 fase berurutan (klaim & metadata detail, buat listing, ubah & hapus, geocoding Nominatim, peta OpenStreetMap `flutter_map`, ringkasan jumlah status & perpindahan tab otomatis, serta desain ulang UI/UX).
+2. **Konfirmasi rencana dan purwarupa sebelum implementasi:** AI diminta membuat daftar perubahan yang direncanakan dan mengonfirmasi batasan cakupan sebelum menulis kode. Untuk pengerjaan UI/UX Fase 7, purwarupa desain HTML interaktif dibuat dan ditinjau secara iteratif terlebih dahulu (misalnya menambahkan warna pada header bagian 1–3 di formulir sambil mempertahankan tombol `Batal` tetap netral) sebelum diimplementasikan ke Flutter.
+3. **Batasan cakupan ketat & kendali:** AI dibatasi hanya pada berkas kode modul The Dead Drop (tidak menyentuh modul anggota tim lain, berkas dokumentasi `.md`, serta seluruh operasi tulis Git). Setiap perintah `git add`, pemisahan *Conventional Commit*, *merge*, dan *push* ditinjau serta dijalankan secara manual oleh pengembang.
+4. **Audit kode *read-only* & tinjauan konflik *merge* terstruktur:** Setelah implementasi, AI ditugaskan membaca ulang seluruh kode Dead Drop web dan mobile secara *read-only* untuk menyusun daftar bug/risiko berdasarkan prioritas serta daftar rekomendasi. Saat melakukan *merge* dengan `origin/main`, tabel perbandingan konflik berdampingan beserta rekomendasi adopsi dibuat terlebih dahulu sebelum konflik diselesaikan.
+
+### Tujuan
+- Mengimplementasikan endpoint Django REST Framework dan layar/widget Flutter untuk mencapai paritas fitur penuh dengan modul web The Dead Drop (CRUD, alur *reserve*/*cancel*/*claim*, geocoding Nominatim, penanda/popup OpenStreetMap, dan ringkasan jumlah status).
+- Merancang dan menyempurnakan UI/UX mobile agar selaras dengan tema bersama **Almanak & Grimoire** (mode Malam/Siang) serta terintegrasi rapi dengan kerangka `PnScaffold` dari `origin/main`.
+- Menulis dan memelihara pengujian API Django serta pengujian unit/widget Flutter, mendiagnosis kendala *build*/*test*, mengaudit potensi bug *edge-case* dan risiko konkurensi, serta menyusun alur commit Git yang rapi.
