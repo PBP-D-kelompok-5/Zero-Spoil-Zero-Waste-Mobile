@@ -79,9 +79,11 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    await tester.ensureVisible(find.text('Reservasi makanan'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Reservasi makanan'));
     await tester.pumpAndSettle();
-    expect(find.text('Status: Reserved'), findsOneWidget);
+    expect(find.text('RESERVED'), findsOneWidget);
     expect(find.text('Direservasi oleh: reserver'), findsOneWidget);
     expect(find.text('Batalkan reservasi'), findsOneWidget);
     expect(find.text('Tandai diklaim'), findsNothing);
@@ -90,9 +92,14 @@ void main() {
       findsOneWidget,
     );
 
+    await tester.drag(
+      find.byType(SingleChildScrollView),
+      const Offset(0, -250),
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Batalkan reservasi'));
     await tester.pumpAndSettle();
-    expect(find.text('Status: Available'), findsOneWidget);
+    expect(find.text('TERSEDIA'), findsOneWidget);
     expect(find.text('Direservasi oleh: reserver'), findsNothing);
     expect(find.text('Reservasi makanan'), findsOneWidget);
   });
@@ -184,10 +191,13 @@ void main() {
     expect(find.byKey(const Key('dd-detail-delete')), findsNothing);
     expect(find.text('Batalkan reservasi'), findsOneWidget);
 
+    await tester.ensureVisible(find.text('Tandai diklaim'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Tandai diklaim'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Status: Claimed'), findsOneWidget);
+    expect(find.text('CLAIMED'), findsOneWidget);
+    expect(find.text('Listing selesai dibagikan'), findsOneWidget);
     expect(find.textContaining('Selesai pada:'), findsOneWidget);
     expect(find.text('Tandai diklaim'), findsNothing);
     expect(find.byKey(const Key('dd-detail-edit')), findsNothing);

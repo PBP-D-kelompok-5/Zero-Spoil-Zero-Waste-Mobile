@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/api_client.dart';
+import '../../theme/app_theme.dart';
 import '../../widgets/pn/pn_page.dart';
 import 'dead_drop_service.dart';
 import 'models/food_listing.dart';
 import 'models/food_listing_draft.dart';
+import 'widgets/dead_drop_ui.dart';
 
 class DeadDropFormScreen extends StatefulWidget {
   const DeadDropFormScreen({super.key, this.listing});
@@ -17,21 +19,6 @@ class DeadDropFormScreen extends StatefulWidget {
 }
 
 class _DeadDropFormScreenState extends State<DeadDropFormScreen> {
-  static const _months = <String>[
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'Mei',
-    'Jun',
-    'Jul',
-    'Agu',
-    'Sep',
-    'Okt',
-    'Nov',
-    'Des',
-  ];
-
   final _formKey = GlobalKey<FormState>();
   late final FoodListingDraft _draft;
   late final TextEditingController _foodName;
@@ -82,13 +69,18 @@ class _DeadDropFormScreenState extends State<DeadDropFormScreen> {
 
   String? _fieldError(String field) => _serverError?.fieldError(field);
 
-  String _formatDateTime(DateTime dateTime) {
-    final local = dateTime.toLocal();
-    final day = local.day.toString().padLeft(2, '0');
-    final month = _months[local.month - 1];
-    final hour = local.hour.toString().padLeft(2, '0');
-    final minute = local.minute.toString().padLeft(2, '0');
-    return '$day $month ${local.year}, $hour:$minute';
+  InputDecoration _inputDecoration({
+    required String labelText,
+    String? hintText,
+    String? errorText,
+    Widget? suffixIcon,
+  }) {
+    return InputDecoration(
+      labelText: labelText,
+      hintText: hintText,
+      errorText: errorText,
+      suffixIcon: suffixIcon,
+    );
   }
 
   Future<void> _pickPickupTime() async {
@@ -211,7 +203,6 @@ class _DeadDropFormScreenState extends State<DeadDropFormScreen> {
       ..longitude = double.parse(_longitude.text.trim());
 
     final service = DeadDropService(context.read<ApiClient>());
-    final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
     final existing = widget.listing;
 
@@ -221,14 +212,11 @@ class _DeadDropFormScreenState extends State<DeadDropFormScreen> {
           ? await service.createListing(_draft)
           : await service.updateListing(existing.id, _draft);
       if (!mounted) return;
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(
-            existing == null
-                ? '${saved.foodName} berhasil dibagikan di Dead Drop.'
-                : '${saved.foodName} berhasil diperbarui.',
-          ),
-        ),
+      showDeadDropSnackBar(
+        context,
+        existing == null
+            ? '${saved.foodName} berhasil dibagikan di Dead Drop.'
+            : '${saved.foodName} berhasil diperbarui.',
       );
       navigator.pop(saved);
     } on ApiException catch (error) {
@@ -237,203 +225,320 @@ class _DeadDropFormScreenState extends State<DeadDropFormScreen> {
         _saving = false;
         _serverError = error;
       });
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(
-            error.fieldErrors.isNotEmpty
-                ? 'Periksa lagi isian yang ditandai.'
-                : error.message,
-          ),
-        ),
+      showDeadDropSnackBar(
+        context,
+        error.fieldErrors.isNotEmpty
+            ? 'Periksa lagi isian yang ditandai.'
+            : error.message,
+        tone: DeadDropSnackTone.error,
       );
     } catch (_) {
       if (!mounted) return;
       setState(() => _saving = false);
-      messenger.showSnackBar(
-        const SnackBar(content: Text('Gagal menyimpan listing makanan.')),
+      showDeadDropSnackBar(
+        context,
+        'Gagal menyimpan listing makanan.',
+        tone: DeadDropSnackTone.error,
       );
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final palette = PnPalette.of(context);
     final pickupError = _pickupTimeError ?? _fieldError('pickup_time');
+    final geocodeTone = _geocodeIsError ? palette.blood : palette.frost;
 
     return PnScaffold(
       activeModule: 3,
       body: Form(
         key: _formKey,
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 28, 16, 32),
+          padding: const EdgeInsets.fromLTRB(16, 20, 16, 32),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-            Text(_isEdit ? 'Edit listing' : 'Bagikan Makanan', style: PnType.heading(context)),
-            const SizedBox(height: 24),
-            TextFormField(
-              key: const Key('dd-form-food-name'),
-              controller: _foodName,
-              maxLength: 100,
-              textCapitalization: TextCapitalization.sentences,
-              textInputAction: TextInputAction.next,
-              decoration: InputDecoration(
-                labelText: 'Nama makanan',
-                hintText: 'mis. Kangkung segar 1 ikat',
-                errorText: _fieldError('food_name'),
-              ),
-              validator: (value) => (value ?? '').trim().isEmpty
-                  ? 'Nama makanan wajib diisi.'
-                  : null,
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              key: const Key('dd-form-description'),
-              controller: _description,
-              minLines: 3,
-              maxLines: 5,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: InputDecoration(
-                labelText: 'Kondisi dan deskripsi',
-                hintText: 'Jelaskan kondisi bahan makanan atau porsinya',
-                errorText: _fieldError('description'),
-              ),
-              validator: (value) => (value ?? '').trim().isEmpty
-                  ? 'Kondisi dan deskripsi wajib diisi.'
-                  : null,
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              key: const Key('dd-form-pickup-location'),
-              controller: _pickupLocation,
-              maxLength: 255,
-              textInputAction: TextInputAction.next,
-              decoration: InputDecoration(
-                labelText: 'Alamat / nama lokasi',
-                hintText: 'mis. Asrama UI Depok',
-                errorText: _fieldError('pickup_location'),
-              ),
-              validator: (value) => (value ?? '').trim().isEmpty
-                  ? 'Alamat atau nama lokasi wajib diisi.'
-                  : null,
-            ),
-            const SizedBox(height: 8),
-            OutlinedButton.icon(
-              key: const Key('dd-form-geocode'),
-              onPressed: (_geocoding || _saving) ? null : _geocodeLocation,
-              icon: _geocoding
-                  ? const SizedBox.square(
-                      dimension: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.location_searching),
-              label: const Text('Cari koordinat lokasi'),
-            ),
-            if (_geocodeMessage != null) ...[
-              const SizedBox(height: 6),
               Text(
-                _geocodeMessage!,
-                key: const Key('dd-form-geocode-message'),
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: _geocodeIsError
-                      ? Theme.of(context).colorScheme.error
-                      : null,
-                ),
+                _isEdit ? 'Edit listing' : 'Bagikan Makanan',
+                style: PnType.heading(context),
+              ),
+              const SizedBox(height: 16),
+              // Section 1: Informasi Makanan
+              _FormSectionCard(
+                title: '1. INFORMASI MAKANAN',
+                headerColor: palette.ecto,
+                children: [
+                  TextFormField(
+                    key: const Key('dd-form-food-name'),
+                    controller: _foodName,
+                    maxLength: 100,
+                    textCapitalization: TextCapitalization.sentences,
+                    textInputAction: TextInputAction.next,
+                    decoration: _inputDecoration(
+                      labelText: 'Nama makanan',
+                      hintText: 'mis. Kangkung segar 1 ikat',
+                      errorText: _fieldError('food_name'),
+                    ),
+                    validator: (value) => (value ?? '').trim().isEmpty
+                        ? 'Nama makanan wajib diisi.'
+                        : null,
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    key: const Key('dd-form-description'),
+                    controller: _description,
+                    minLines: 3,
+                    maxLines: 5,
+                    textCapitalization: TextCapitalization.sentences,
+                    decoration: _inputDecoration(
+                      labelText: 'Kondisi dan deskripsi',
+                      hintText: 'Jelaskan kondisi bahan makanan atau porsinya',
+                      errorText: _fieldError('description'),
+                    ),
+                    validator: (value) => (value ?? '').trim().isEmpty
+                        ? 'Kondisi dan deskripsi wajib diisi.'
+                        : null,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              // Section 2: Lokasi & Koordinat
+              _FormSectionCard(
+                title: '2. LOKASI & KOORDINAT',
+                headerColor: palette.frost,
+                children: [
+                  TextFormField(
+                    key: const Key('dd-form-pickup-location'),
+                    controller: _pickupLocation,
+                    maxLength: 255,
+                    textInputAction: TextInputAction.next,
+                    decoration: _inputDecoration(
+                      labelText: 'Alamat / nama lokasi',
+                      hintText: 'mis. Asrama UI Depok',
+                      errorText: _fieldError('pickup_location'),
+                    ),
+                    validator: (value) => (value ?? '').trim().isEmpty
+                        ? 'Alamat atau nama lokasi wajib diisi.'
+                        : null,
+                  ),
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    key: const Key('dd-form-geocode'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: palette.frost,
+                      side: BorderSide(color: palette.frost, width: 1.5),
+                      backgroundColor: palette.frost.withValues(alpha: 0.08),
+                    ),
+                    onPressed: (_geocoding || _saving)
+                        ? null
+                        : _geocodeLocation,
+                    icon: _geocoding
+                        ? SizedBox.square(
+                            dimension: 16,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: palette.frost,
+                            ),
+                          )
+                        : const Icon(Icons.location_searching),
+                    label: const Text('Cari koordinat lokasi'),
+                  ),
+                  if (_geocodeMessage != null) ...[
+                    const SizedBox(height: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: geocodeTone.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(6),
+                        border: Border.all(
+                          color: geocodeTone.withValues(alpha: 0.6),
+                        ),
+                      ),
+                      child: Text(
+                        _geocodeMessage!,
+                        key: const Key('dd-form-geocode-message'),
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: geocodeTone,
+                        ),
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 14),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: TextFormField(
+                          key: const Key('dd-form-latitude'),
+                          controller: _latitude,
+                          style: AppTheme.mono(context),
+                          keyboardType: const TextInputType.numberWithOptions(
+                            signed: true,
+                            decimal: true,
+                          ),
+                          textInputAction: TextInputAction.next,
+                          decoration: _inputDecoration(
+                            labelText: 'Latitude',
+                            hintText: '-6.34835',
+                            errorText: _fieldError('latitude'),
+                          ),
+                          validator: (value) => _validateCoordinate(
+                            value,
+                            label: 'Latitude',
+                            min: -90,
+                            max: 90,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: TextFormField(
+                          key: const Key('dd-form-longitude'),
+                          controller: _longitude,
+                          style: AppTheme.mono(context),
+                          keyboardType: const TextInputType.numberWithOptions(
+                            signed: true,
+                            decimal: true,
+                          ),
+                          textInputAction: TextInputAction.done,
+                          decoration: _inputDecoration(
+                            labelText: 'Longitude',
+                            hintText: '106.829771',
+                            errorText: _fieldError('longitude'),
+                          ),
+                          validator: (value) => _validateCoordinate(
+                            value,
+                            label: 'Longitude',
+                            min: -180,
+                            max: 180,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              // Section 3: Jadwal & Titik Temu
+              _FormSectionCard(
+                title: '3. JADWAL & TITIK TEMU',
+                headerColor: palette.ember,
+                children: [
+                  InkWell(
+                    key: const Key('dd-form-pickup-time'),
+                    onTap: _saving ? null : _pickPickupTime,
+                    borderRadius: BorderRadius.circular(6),
+                    child: InputDecorator(
+                      decoration: _inputDecoration(
+                        labelText: 'Jadwal penjemputan',
+                        errorText: pickupError,
+                        suffixIcon: Icon(
+                          Icons.calendar_today,
+                          color: palette.frost,
+                          size: 18,
+                        ),
+                      ),
+                      child: Text(formatDeadDropDateTime(_draft.pickupTime)),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  TextFormField(
+                    key: const Key('dd-form-pickup-notes'),
+                    controller: _pickupNotes,
+                    minLines: 2,
+                    maxLines: 4,
+                    textCapitalization: TextCapitalization.sentences,
+                    decoration: _inputDecoration(
+                      labelText: 'Catatan titik temu/penjemputan',
+                      hintText: 'mis. Temui saya di depan gerbang kos',
+                      errorText: _fieldError('pickup_notes'),
+                    ),
+                    validator: (value) => (value ?? '').trim().isEmpty
+                        ? 'Catatan titik temu wajib diisi.'
+                        : null,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 20),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      key: const Key('dd-form-cancel'),
+                      onPressed: _saving
+                          ? null
+                          : () => Navigator.of(context).maybePop(),
+                      child: const Text('Batal'),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    flex: 2,
+                    child: FilledButton(
+                      key: const Key('dd-form-submit'),
+                      onPressed: _saving ? null : _submit,
+                      child: _saving
+                          ? const SizedBox.square(
+                              dimension: 20,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : Text(_isEdit ? 'Simpan perubahan' : 'Publikasikan'),
+                    ),
+                  ),
+                ],
               ),
             ],
-            const SizedBox(height: 12),
-            InkWell(
-              key: const Key('dd-form-pickup-time'),
-              onTap: _saving ? null : _pickPickupTime,
-              borderRadius: BorderRadius.circular(4),
-              child: InputDecorator(
-                decoration: InputDecoration(
-                  labelText: 'Jadwal penjemputan',
-                  errorText: pickupError,
-                  suffixIcon: const Icon(Icons.calendar_today),
-                ),
-                child: Text(_formatDateTime(_draft.pickupTime)),
-              ),
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              key: const Key('dd-form-pickup-notes'),
-              controller: _pickupNotes,
-              minLines: 2,
-              maxLines: 4,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: InputDecoration(
-                labelText: 'Catatan titik temu/penjemputan',
-                hintText: 'mis. Temui saya di depan gerbang kos',
-                errorText: _fieldError('pickup_notes'),
-              ),
-              validator: (value) => (value ?? '').trim().isEmpty
-                  ? 'Catatan titik temu wajib diisi.'
-                  : null,
-            ),
-            const SizedBox(height: 16),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: TextFormField(
-                    key: const Key('dd-form-latitude'),
-                    controller: _latitude,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      signed: true,
-                      decimal: true,
-                    ),
-                    textInputAction: TextInputAction.next,
-                    decoration: InputDecoration(
-                      labelText: 'Latitude',
-                      hintText: '-6.34835',
-                      errorText: _fieldError('latitude'),
-                    ),
-                    validator: (value) => _validateCoordinate(
-                      value,
-                      label: 'Latitude',
-                      min: -90,
-                      max: 90,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: TextFormField(
-                    key: const Key('dd-form-longitude'),
-                    controller: _longitude,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      signed: true,
-                      decimal: true,
-                    ),
-                    textInputAction: TextInputAction.done,
-                    decoration: InputDecoration(
-                      labelText: 'Longitude',
-                      hintText: '106.829771',
-                      errorText: _fieldError('longitude'),
-                    ),
-                    validator: (value) => _validateCoordinate(
-                      value,
-                      label: 'Longitude',
-                      min: -180,
-                      max: 180,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 24),
-            FilledButton(
-              key: const Key('dd-form-submit'),
-              onPressed: _saving ? null : _submit,
-              child: _saving
-                  ? const SizedBox.square(
-                      dimension: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : Text(_isEdit ? 'Simpan perubahan' : 'Publikasikan'),
-            ),
-          ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FormSectionCard extends StatelessWidget {
+  const _FormSectionCard({
+    required this.title,
+    required this.headerColor,
+    required this.children,
+  });
+
+  final String title;
+  final Color headerColor;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Card(
+      margin: EdgeInsets.zero,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(6),
+        side: BorderSide(
+          color: theme.colorScheme.outlineVariant.withValues(alpha: 0.7),
+          width: 1.5,
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              title,
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: headerColor,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.9,
+              ),
+            ),
+            const SizedBox(height: 12),
+            ...children,
+          ],
         ),
       ),
     );

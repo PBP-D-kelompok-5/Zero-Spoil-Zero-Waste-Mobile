@@ -1,4 +1,5 @@
 import '../../core/api_client.dart';
+import 'models/dead_drop_summary.dart';
 import 'models/food_listing.dart';
 import 'models/food_listing_draft.dart';
 import 'models/geocode_result.dart';
@@ -68,6 +69,16 @@ class DeadDropService {
     }
 
     return GeocodeResult.fromJson(data);
+  }
+
+  Future<DeadDropSummary> fetchSummary() async {
+    final data = await _api.get('/api/dead-drop/summary/');
+
+    if (data is! Map<String, dynamic>) {
+      throw const FormatException('Expected a summary object.');
+    }
+
+    return DeadDropSummary.fromJson(data);
   }
 
   FoodListing _listingFromResponse(dynamic data) {

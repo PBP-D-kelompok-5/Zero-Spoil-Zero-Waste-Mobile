@@ -11,6 +11,7 @@
 | Unduh APK (GitHub Release) | https://github.com/PBP-D-kelompok-5/Zero-Spoil-Zero-Waste-Mobile/releases/latest |
 | Desain aplikasi mobile (Figma) | https://www.figma.com/design/CSdxa6zQOO9W5WI4mnlaJF/Pantry-Necromancer-%E2%80%94-Design-System-and-Mobile-Design?node-id=73-456 |
 | Design system situs (Figma, acuan tema) | https://www.figma.com/design/CSdxa6zQOO9W5WI4mnlaJF/Pantry-Necromancer-%E2%80%94-Design-System-and-Mobile-Design |
+| Video Promosi Aplikasi | https://drive.google.com/file/d/1ev-TlVALdwJhTnEA5PDqeKm7cCZD9uo3/view?usp=sharing |
 | Situs web (PWS) | https://michael-evan51-pantry-necromancer.pws.cs.ui.ac.id/ |
 | Repositori situs web Django + API DRF | https://github.com/PBP-D-kelompok-5/Zero-Spoil-Zero-Waste |
 

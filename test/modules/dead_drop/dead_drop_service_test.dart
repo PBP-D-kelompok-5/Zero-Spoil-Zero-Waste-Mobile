@@ -242,4 +242,27 @@ void main() {
     expect(result.longitude, 106.829771);
     expect(result.displayName, 'Asrama UI, Depok');
   });
+
+  test('fetchSummary requests summary endpoint and parses counts', () async {
+    final api = ApiClient(
+      baseUrl: 'https://example.test',
+      httpClient: MockClient((request) async {
+        expect(request.method, 'GET');
+        expect(request.url.path, '/api/dead-drop/summary/');
+        return http.Response(
+          jsonEncode({
+            'counts': {'available': 3, 'reserved': 1, 'claimed': 2},
+          }),
+          200,
+        );
+      }),
+    );
+
+    final summary = await DeadDropService(api).fetchSummary();
+
+    expect(summary.available, 3);
+    expect(summary.reserved, 1);
+    expect(summary.claimed, 2);
+    expect(summary.countFor('reserved'), 1);
+  });
 }

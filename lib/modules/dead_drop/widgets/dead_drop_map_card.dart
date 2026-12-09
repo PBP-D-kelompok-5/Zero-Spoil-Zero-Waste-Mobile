@@ -106,8 +106,15 @@ class _DeadDropMapCardState extends State<DeadDropMapCard> {
     return Card(
       key: const Key('dead-drop-map-card'),
       margin: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(6),
+        side: BorderSide(
+          color: theme.colorScheme.outlineVariant.withValues(alpha: 0.7),
+          width: 1.5,
+        ),
+      ),
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -156,11 +163,11 @@ class _DeadDropMapCardState extends State<DeadDropMapCard> {
                 border: Border.all(color: palette.line, width: 1.5),
               ),
               child: ClipRRect(
-              borderRadius: BorderRadius.circular(3),
-              child: SizedBox(
-                key: const Key('dead-drop-map'),
-                height: 220,
-                child: FlutterMap(
+                borderRadius: BorderRadius.circular(3),
+                child: SizedBox(
+                  key: const Key('dead-drop-map'),
+                  height: 220,
+                  child: FlutterMap(
                   key: ValueKey(_cameraSignature(validListings)),
                   options: _buildMapOptions(validListings),
                   children: [
@@ -205,7 +212,7 @@ class _DeadDropMapCardState extends State<DeadDropMapCard> {
                   ],
                 ),
               ),
-              ),
+            ),
             ),
             if (_selectedListing != null) ...[
               const SizedBox(height: 10),
@@ -217,8 +224,8 @@ class _DeadDropMapCardState extends State<DeadDropMapCard> {
                 ),
                 decoration: BoxDecoration(
                   color: theme.colorScheme.surfaceContainerHighest,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: markerColor),
+                  borderRadius: BorderRadius.circular(6),
+                  border: Border.all(color: markerColor, width: 1.5),
                 ),
                 child: Row(
                   children: [
