@@ -389,4 +389,26 @@ void main() {
 
     expect(find.text('Lokasi tidak ditemukan.'), findsOneWidget);
   });
+
+  testWidgets('renders colored section headers and cancel button on form', (
+    tester,
+  ) async {
+    final api = ApiClient(
+      baseUrl: 'https://example.test',
+      httpClient: MockClient((_) async => http.Response('{}', 200)),
+    );
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider<ApiClient>.value(
+        value: api,
+        child: const MaterialApp(home: DeadDropFormScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('1. INFORMASI MAKANAN'), findsOneWidget);
+    expect(find.text('2. LOKASI & KOORDINAT'), findsOneWidget);
+    expect(find.text('3. JADWAL & TITIK TEMU'), findsOneWidget);
+    expect(find.byKey(const Key('dd-form-cancel')), findsOneWidget);
+  });
 }
