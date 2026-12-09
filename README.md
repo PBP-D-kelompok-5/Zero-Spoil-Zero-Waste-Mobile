@@ -305,18 +305,19 @@ Penggunaan AI pada situs web Django saat Proyek Tengah Semester tercatat di
 ### Modul 4: The Graveyard & Waste Analytics
 
 #### Alat yang Digunakan
-- **Gemini (Google Antigravity)** digunakan untuk backend Django DRF (`graveyard/`) dan aplikasi mobile Flutter (`lib/modules/graveyard/`, `test/modules/graveyard/`).
-- Perubahan diverifikasi dengan `python manage.py test graveyard`, `flutter test`, dan uji manual di HP (kamera untuk barcode, sensor untuk goyang).
+- **Gemini (Google Antigravity)** dipakai selama pengerjaan API Django REST Framework (`graveyard/` dan dokumentasi di `docs/API_MOBILE.md`) serta implementasi Flutter (`lib/modules/graveyard/`, penambahan tombol pindah ke Graveyard pada Modul 1 di `lib/modules/death_clock/pantry_item_detail_screen.dart`, izin kamera dan getar di `android/app/src/main/AndroidManifest.xml`, serta tes di `test/graveyard_test.dart` dan `test/modules/graveyard/`).
+- Hasil perubahan dicek ulang dengan `python manage.py test graveyard`, `flutter analyze`, `flutter test test/graveyard_test.dart test/modules/graveyard/`, ditambah uji coba langsung di HP Android untuk fitur kamera barcode dan sensor goyang/haptik.
 
 #### Strategi Prompt
-1. **Bertahap per fitur:** model dan service lebih dulu, lalu state Provider (`GraveyardController`) dengan cache dan *optimistic delete*, form dan dialog Grim Reaper, filter dan pencarian, analitik dan Haunting Wrapped, integrasi Death Clock, kemudian fitur sensor (barcode, goyang/tahan, hapus massal).
-2. **Setiap fitur disertai tes:** AI diminta menuliskan tes unit dan widget untuk tiap tahap, lalu tes dijalankan sendiri sebelum lanjut ke tahap berikutnya.
-3. **Tinjau dan perbaiki sendiri:** penjelasan alur kode diminta dari AI, dan bug yang ditemukan saat uji coba diperbaiki serta diuji ulang.
+1. **Mulai dari fondasi data lalu naik ke fitur interaksi:** Pengerjaan dipecah bertahap. Awalnya saya minta kerangka endpoint DRF (daftar dan detail) beserta model dan halaman baca di Flutter dulu, lalu dilanjutkan ke kontrak API lengkap (analitik, pindah item dari Death Clock, *rate limit* request tulis), CRUD dengan `GraveyardController` (*Provider*, *cache*, dan *optimistic delete*), filter pencarian dan *Haunting Wrapped*, sampai fitur sensor.
+2. **Menjelaskan alur pengguna dan skenario gagal di awal:** Saat meminta fitur baru, saya menyertakan bentuk data yang diharapkan serta kondisi gagal yang perlu ditangani, misalnya ketika barcode tidak ditemukan di OpenFoodFacts, perilaku *partial rollback* jika hapus massal sebagian gagal, serta opsi tekan-tahan 1,5 detik (`HoldToConfirmButton`) sebagai alternatif goyang 3x untuk perangkat tanpa akselerometer.
+3. **Minta tes sekalian dan jadikan acuan perbaikan:** Setiap fitur baru disertai permintaan tes unit dan widget (model, service, controller, `OpenFoodFactsService`, `ReaperDeleteDialog`, hingga alur pindah item dari Death Clock). Saat ada perilaku yang tidak sesuai waktu diuji coba, saya minta penjelasan alur kodenya lalu diperbaiki bersama sebelum lanjut.
+4. **Pembatasan ruang lingkup dan kontrol Git manual:** Perubahan difokuskan pada modul Graveyard, ditambah penyesuaian khusus di halaman detail Modul 1 (`pantry_item_detail_screen.dart`) untuk menambahkan tombol pindah item ke Graveyard. Pemecahan commit, pembuatan PR, review perubahan, dan merge tetap saya kerjakan sendiri.
 
 #### Tujuan
-- Mengimplementasikan endpoint DRF Graveyard (CRUD, analitik, pindah dari Death Clock, batas request tulis) dan layar Flutter yang setara dengan modul web.
-- Menambahkan fitur khas perangkat mobile: pemindai barcode dengan data OpenFoodFacts, konfirmasi hapus dengan goyang atau tekan-tahan, dan hapus massal.
-- Kendala yang ditemui: isian form sempat hilang saat digulir sehingga form dibuat tetap terpasang di dalam `SingleChildScrollView`.
+- Membangun backend DRF Graveyard (CRUD, agregasi analitik, pemindahan item dari Death Clock, validasi serializer, dan pembatasan request tulis) beserta tampilan Flutter yang mencakup fitur versi web, mulai dari pencarian *debounced*, filter alasan dan rentang tanggal, ringkasan kerugian dan $CO_2e$, carousel *Haunting Wrapped*, hingga tata letak tablet.
+- Memanfaatkan fitur perangkat mobile agar pencatatan limbah lebih praktis dan interaktif, yaitu pemindai barcode lewat `mobile_scanner` dengan lookup OpenFoodFacts ber-*cache* lokal, konfirmasi hapus *Grim Reaper* memakai 3x goyang (`sensors_plus`) atau tekan-tahan 1,5 detik dengan efek haptik, serta mode pilih *checklist* untuk hapus massal.
+- Menjaga stabilitas kode melalui tes API Django dan tes unit/widget Flutter, sekaligus memperbaiki kendala yang muncul saat uji coba, seperti mengganti `ListView` menjadi `SingleChildScrollView` di `GraveyardFormScreen` agar isian tidak hilang saat form digulir, merapikan posisi tombol aksi pada kartu, serta menyejajarkan tombol *Resurrect* dan tombol ke *Graveyard* di detail Death Clock.
 
 ### Modul 5: Preservation Grimoire & Smell Test
 
