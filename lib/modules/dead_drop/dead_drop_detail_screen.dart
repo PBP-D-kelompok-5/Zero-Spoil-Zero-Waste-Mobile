@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../theme/app_theme.dart';
 import '../../core/api_client.dart';
 import '../../screens/login_screen.dart';
 import 'dead_drop_form_screen.dart';
 import 'dead_drop_service.dart';
 import 'models/food_listing.dart';
+import 'widgets/dead_drop_ui.dart';
 
 class DeadDropDetailScreen extends StatefulWidget {
   const DeadDropDetailScreen({super.key, required this.listingId});
@@ -17,24 +19,10 @@ class DeadDropDetailScreen extends StatefulWidget {
 }
 
 class _DeadDropDetailScreenState extends State<DeadDropDetailScreen> {
-  static const _months = <String>[
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'Mei',
-    'Jun',
-    'Jul',
-    'Agu',
-    'Sep',
-    'Okt',
-    'Nov',
-    'Des',
-  ];
-
   late Future<FoodListing> _listing;
   bool _actionLoading = false;
   String? _actionError;
+  String? _changedStatus;
 
   @override
   void initState() {
@@ -54,15 +42,6 @@ class _DeadDropDetailScreenState extends State<DeadDropDetailScreen> {
     });
   }
 
-  String _formatDateTime(DateTime dateTime) {
-    final local = dateTime.toLocal();
-    final day = local.day.toString().padLeft(2, '0');
-    final month = _months[local.month - 1];
-    final hour = local.hour.toString().padLeft(2, '0');
-    final minute = local.minute.toString().padLeft(2, '0');
-    return '$day $month ${local.year}, $hour:$minute';
-  }
-
   Future<void> _runListingAction(
     Future<FoodListing> Function(DeadDropService service) action, {
     required String Function(FoodListing listing) successMessage,
@@ -77,11 +56,10 @@ class _DeadDropDetailScreenState extends State<DeadDropDetailScreen> {
       final updatedListing = await action(service);
       if (!mounted) return;
       setState(() {
+        _changedStatus = updatedListing.status;
         _listing = Future.value(updatedListing);
       });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(successMessage(updatedListing))),
-      );
+      showDeadDropSnackBar(context, successMessage(updatedListing));
     } on ApiException catch (error) {
       if (!mounted) return;
       setState(() {
@@ -124,10 +102,22 @@ class _DeadDropDetailScreenState extends State<DeadDropDetailScreen> {
   }
 
   Future<void> _confirmAndDelete(FoodListing listing) async {
+    final theme = Theme.of(context);
+    final palette = PnPalette.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Hapus listing?'),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(6),
+          side: BorderSide(color: palette.blood, width: 1.5),
+        ),
+        title: Row(
+          children: [
+            Icon(Icons.warning_amber_rounded, color: palette.blood),
+            const SizedBox(width: 8),
+            const Expanded(child: Text('Hapus listing?')),
+          ],
+        ),
         content: const Text('Yakin ingin menghapus listing ini?'),
         actions: [
           TextButton(
@@ -136,6 +126,11 @@ class _DeadDropDetailScreenState extends State<DeadDropDetailScreen> {
           ),
           FilledButton(
             key: const Key('dd-confirm-delete'),
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(0, 40),
+              backgroundColor: palette.blood,
+              foregroundColor: theme.colorScheme.onError,
+            ),
             onPressed: () => Navigator.of(dialogContext).pop(true),
             child: const Text('Hapus'),
           ),
@@ -149,15 +144,12 @@ class _DeadDropDetailScreenState extends State<DeadDropDetailScreen> {
       _actionError = null;
     });
 
-    final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
     try {
       final service = DeadDropService(context.read<ApiClient>());
       await service.deleteListing(widget.listingId);
       if (!mounted) return;
-      messenger.showSnackBar(
-        SnackBar(content: Text('${listing.foodName} berhasil dihapus.')),
-      );
+      showDeadDropSnackBar(context, '${listing.foodName} berhasil dihapus.');
       navigator.pop();
     } on ApiException catch (error) {
       if (!mounted) return;
@@ -177,140 +169,431 @@ class _DeadDropDetailScreenState extends State<DeadDropDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final api = context.watch<ApiClient>();
+    final theme = Theme.of(context);
+    final palette = PnPalette.of(context);
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Detail makanan')),
-      body: FutureBuilder<FoodListing>(
-        future: _listing,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState != ConnectionState.done) {
-            return const Center(child: CircularProgressIndicator());
-          }
+    return PopScope<String>(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        final navigator = Navigator.of(context);
+        if (navigator.canPop()) {
+          navigator.pop(_changedStatus);
+        }
+      },
+      child: Scaffold(
+        appBar: AppBar(title: const Text('Detail makanan')),
+        body: FutureBuilder<FoodListing>(
+          future: _listing,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState != ConnectionState.done) {
+              return const Center(child: CircularProgressIndicator());
+            }
 
-          if (snapshot.hasError) {
-            return Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Text('Detail makanan tidak bisa dimuat.'),
-                  const SizedBox(height: 12),
-                  OutlinedButton(
-                    onPressed: _reload,
-                    child: const Text('Coba lagi'),
-                  ),
-                ],
-              ),
-            );
-          }
-
-          final listing = snapshot.data!;
-          final username = api.user?.username;
-          final isOwner = username != null && listing.owner == username;
-          final isReserver = username != null && listing.reservedBy == username;
-
-          return ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              Text(
-                listing.foodName,
-                style: Theme.of(context).textTheme.headlineSmall,
-              ),
-              const SizedBox(height: 16),
-              const Text('Kondisi dan deskripsi'),
-              Text(listing.description),
-              const SizedBox(height: 16),
-              const Text('Lokasi penjemputan'),
-              Text(listing.pickupLocation),
-              const SizedBox(height: 16),
-              const Text('Jadwal penjemputan'),
-              Text(_formatDateTime(listing.pickupTime)),
-              const SizedBox(height: 16),
-              const Text('Catatan titik temu'),
-              Text(listing.pickupNotes),
-              const SizedBox(height: 16),
-              Text('Status: ${listing.statusLabel}'),
-              Text('Dibagikan oleh: ${listing.owner}'),
-              if (listing.reservedBy != null)
-                Text('Direservasi oleh: ${listing.reservedBy}'),
-              if (listing.claimedAt != null)
-                Text('Selesai pada: ${_formatDateTime(listing.claimedAt!)}'),
-              const SizedBox(height: 20),
-              if (_actionError != null) ...[
-                Text(
-                  _actionError!,
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
-                ),
-                const SizedBox(height: 8),
-              ],
-              if (_actionLoading)
-                const Center(child: CircularProgressIndicator())
-              else if (!api.isLoggedIn && listing.status == 'available')
-                FilledButton(
-                  onPressed: _openLogin,
-                  child: const Text('Masuk untuk reservasi'),
-                )
-              else if (api.isLoggedIn &&
-                  listing.status == 'available' &&
-                  !isOwner)
-                FilledButton(
-                  onPressed: () => _runListingAction(
-                    (service) => service.reserveListing(widget.listingId),
-                    successMessage: (updated) =>
-                        'Reservasi untuk ${updated.foodName} berhasil dibuat.',
-                  ),
-                  child: const Text('Reservasi makanan'),
-                )
-              else if (isOwner && listing.status == 'available') ...[
-                OutlinedButton(
-                  key: const Key('dd-detail-edit'),
-                  onPressed: () => _openEdit(listing),
-                  child: const Text('Edit'),
-                ),
-                const SizedBox(height: 12),
-                OutlinedButton(
-                  key: const Key('dd-detail-delete'),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: Theme.of(context).colorScheme.error,
-                    side: BorderSide(
-                      color: Theme.of(context).colorScheme.error,
+            if (snapshot.hasError) {
+              return Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Card(
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(6),
+                      side: BorderSide(color: palette.blood, width: 1.5),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(20),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.error_outline,
+                            color: palette.blood,
+                            size: 28,
+                          ),
+                          const SizedBox(height: 8),
+                          const Text('Detail makanan tidak bisa dimuat.'),
+                          const SizedBox(height: 12),
+                          OutlinedButton(
+                            onPressed: _reload,
+                            child: const Text('Coba lagi'),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                  onPressed: () => _confirmAndDelete(listing),
-                  child: const Text('Hapus listing'),
                 ),
-              ] else if (api.isLoggedIn &&
-                  listing.status == 'reserved' &&
-                  (isOwner || isReserver)) ...[
-                if (isOwner) ...[
+              );
+            }
+
+            final listing = snapshot.data!;
+            final username = api.user?.username;
+            final isOwner = username != null && listing.owner == username;
+            final isReserver =
+                username != null && listing.reservedBy == username;
+            final accent = deadDropStatusColor(palette, listing.status);
+
+            return SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                // Hero card
+                Card(
+                  margin: EdgeInsets.zero,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(6),
+                    side: BorderSide(color: accent, width: 1.5),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    deadDropStatusEyebrow(listing.status),
+                                    style: theme.textTheme.labelSmall?.copyWith(
+                                      color: palette.muted,
+                                      fontWeight: FontWeight.w700,
+                                      letterSpacing: 0.9,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    listing.foodName,
+                                    style: theme.textTheme.headlineSmall,
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            DeadDropStatusBadge(
+                              status: listing.status,
+                              fallbackLabel: listing.statusLabel,
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          listing.description,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                            height: 1.45,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                // Metadata card
+                Card(
+                  margin: EdgeInsets.zero,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(6),
+                    side: BorderSide(
+                      color: theme.colorScheme.outlineVariant.withValues(
+                        alpha: 0.7,
+                      ),
+                      width: 1.5,
+                    ),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'INFO PENJEMPUTAN',
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: palette.frost,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.9,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        _DetailInfoRow(
+                          icon: Icons.location_on_outlined,
+                          label: 'Lokasi penjemputan',
+                          value: listing.pickupLocation,
+                        ),
+                        const SizedBox(height: 12),
+                        _DetailInfoRow(
+                          icon: Icons.schedule,
+                          label: 'Jadwal penjemputan',
+                          value: formatDeadDropDateTime(listing.pickupTime),
+                        ),
+                        const SizedBox(height: 12),
+                        _DetailInfoRow(
+                          icon: Icons.notes_outlined,
+                          label: 'Catatan titik temu',
+                          value: listing.pickupNotes,
+                        ),
+                        const SizedBox(height: 12),
+                        _DetailInfoRow(
+                          icon: Icons.explore_outlined,
+                          label: 'Koordinat',
+                          value: '${listing.latitude}, ${listing.longitude}',
+                          valueStyle: AppTheme.mono(context).copyWith(
+                            color: palette.frost,
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        Divider(
+                          height: 1,
+                          color: theme.colorScheme.outlineVariant.withValues(
+                            alpha: 0.5,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        _DetailActorRow(
+                          icon: Icons.person_outline,
+                          text: 'Dibagikan oleh: ${listing.owner}',
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                        if (listing.reservedBy != null) ...[
+                          const SizedBox(height: 8),
+                          _DetailActorRow(
+                            icon: Icons.bookmark_added_outlined,
+                            text: 'Direservasi oleh: ${listing.reservedBy}',
+                            color: palette.ember,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ],
+                        if (listing.claimedAt != null) ...[
+                          const SizedBox(height: 8),
+                          _DetailActorRow(
+                            icon: Icons.check_circle_outline,
+                            text:
+                                'Selesai pada: ${formatDeadDropDateTime(listing.claimedAt!)}',
+                            color: palette.hex,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                if (_actionError != null) ...[
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: palette.blood.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(6),
+                      border: Border.all(color: palette.blood, width: 1.5),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.error_outline,
+                          color: palette.blood,
+                          size: 20,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            _actionError!,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: palette.blood,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                if (_actionLoading)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 12),
+                    child: Center(child: CircularProgressIndicator()),
+                  )
+                else if (listing.status == 'claimed')
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
+                    decoration: BoxDecoration(
+                      color: palette.hex.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(6),
+                      border: Border.all(color: palette.hex, width: 1.5),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.check_circle_outline,
+                          color: palette.hex,
+                          size: 18,
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          'Listing selesai dibagikan',
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: palette.hex,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  )
+                else if (!api.isLoggedIn && listing.status == 'available')
+                  FilledButton(
+                    onPressed: _openLogin,
+                    child: const Text('Masuk untuk reservasi'),
+                  )
+                else if (api.isLoggedIn &&
+                    listing.status == 'available' &&
+                    !isOwner)
                   FilledButton(
                     onPressed: () => _runListingAction(
-                      (service) => service.claimListing(widget.listingId),
+                      (service) => service.reserveListing(widget.listingId),
                       successMessage: (updated) =>
-                          '${updated.foodName} berhasil ditandai sebagai sudah diklaim.',
+                          'Reservasi untuk ${updated.foodName} berhasil dibuat.',
                     ),
-                    child: const Text('Tandai diklaim'),
-                  ),
-                  const SizedBox(height: 12),
+                    child: const Text('Reservasi makanan'),
+                  )
+                else if (isOwner && listing.status == 'available') ...[
                   OutlinedButton(
                     key: const Key('dd-detail-edit'),
                     onPressed: () => _openEdit(listing),
                     child: const Text('Edit'),
                   ),
                   const SizedBox(height: 12),
-                ],
-                OutlinedButton(
-                  onPressed: () => _runListingAction(
-                    (service) => service.cancelReservation(widget.listingId),
-                    successMessage: (updated) =>
-                        'Reservasi untuk ${updated.foodName} berhasil dibatalkan.',
+                  OutlinedButton(
+                    key: const Key('dd-detail-delete'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: palette.blood,
+                      side: BorderSide(color: palette.blood, width: 1.5),
+                    ),
+                    onPressed: () => _confirmAndDelete(listing),
+                    child: const Text('Hapus listing'),
                   ),
-                  child: const Text('Batalkan reservasi'),
-                ),
+                ] else if (api.isLoggedIn &&
+                    listing.status == 'reserved' &&
+                    (isOwner || isReserver)) ...[
+                  if (isOwner) ...[
+                    FilledButton(
+                      onPressed: () => _runListingAction(
+                        (service) => service.claimListing(widget.listingId),
+                        successMessage: (updated) =>
+                            '${updated.foodName} berhasil ditandai sebagai sudah diklaim.',
+                      ),
+                      child: const Text('Tandai diklaim'),
+                    ),
+                    const SizedBox(height: 12),
+                    OutlinedButton(
+                      key: const Key('dd-detail-edit'),
+                      onPressed: () => _openEdit(listing),
+                      child: const Text('Edit'),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+                  OutlinedButton(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: palette.blood,
+                      side: BorderSide(color: palette.blood, width: 1.5),
+                    ),
+                    onPressed: () => _runListingAction(
+                      (service) => service.cancelReservation(widget.listingId),
+                      successMessage: (updated) =>
+                          'Reservasi untuk ${updated.foodName} berhasil dibatalkan.',
+                    ),
+                    child: const Text('Batalkan reservasi'),
+                  ),
+                ],
               ],
-            ],
-          );
-        },
+              ),
+            );
+          },
+        ),
       ),
+    );
+  }
+}
+
+class _DetailInfoRow extends StatelessWidget {
+  const _DetailInfoRow({
+    required this.icon,
+    required this.label,
+    required this.value,
+    this.valueStyle,
+  });
+
+  final IconData icon;
+  final String label;
+  final String value;
+  final TextStyle? valueStyle;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final palette = PnPalette.of(context);
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 2),
+          child: Icon(icon, size: 18, color: palette.muted),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: palette.muted,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(value, style: valueStyle ?? theme.textTheme.bodyMedium),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _DetailActorRow extends StatelessWidget {
+  const _DetailActorRow({
+    required this.icon,
+    required this.text,
+    required this.color,
+    this.fontWeight,
+  });
+
+  final IconData icon;
+  final String text;
+  final Color color;
+  final FontWeight? fontWeight;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Icon(icon, size: 18, color: color),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            text,
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: color,
+              fontWeight: fontWeight,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
