@@ -14,14 +14,20 @@ class GraveyardItemCard extends StatelessWidget {
     super.key,
     required this.item,
     required this.onTap,
+    this.onLongPress,
     this.onEdit,
     this.onDelete,
+    this.selectionMode = false,
+    this.selected = false,
   });
 
   final GraveyardItem item;
   final VoidCallback onTap;
+  final VoidCallback? onLongPress;
   final VoidCallback? onEdit;
   final VoidCallback? onDelete;
+  final bool selectionMode;
+  final bool selected;
 
   @override
   Widget build(BuildContext context) {
@@ -29,7 +35,10 @@ class GraveyardItemCard extends StatelessWidget {
     final palette = PnPalette.of(context);
     final small = theme.textTheme.bodySmall?.copyWith(fontSize: 12.5, color: palette.muted);
     final shape = PrintBorder(
-      side: BorderSide(color: palette.line, width: 1.5),
+      side: BorderSide(
+        color: (selectionMode && selected) ? palette.blood : palette.line,
+        width: (selectionMode && selected) ? 2.2 : 1.5,
+      ),
       radius: 8,
       shadowOffset: 5,
       shadowColor: palette.shadow,
@@ -47,9 +56,16 @@ class GraveyardItemCard extends StatelessWidget {
       child: Card(
         key: Key('graveyard-item-${item.id}'),
         margin: EdgeInsets.zero,
+        color: (selectionMode && selected)
+            ? Color.alphaBlend(
+                palette.blood.withValues(alpha: 0.08),
+                palette.card,
+              )
+            : null,
         shape: shape,
         child: InkWell(
           onTap: onTap,
+          onLongPress: onLongPress,
           customBorder: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 20, 16, 12),
@@ -59,6 +75,21 @@ class GraveyardItemCard extends StatelessWidget {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    if (selectionMode) ...[
+                      Padding(
+                        padding: const EdgeInsets.only(right: 6),
+                        child: SizedBox(
+                          width: 24,
+                          height: 24,
+                          child: Checkbox(
+                            key: Key('graveyard-item-checkbox-${item.id}'),
+                            value: selected,
+                            activeColor: palette.blood,
+                            onChanged: (_) => onTap(),
+                          ),
+                        ),
+                      ),
+                    ],
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -154,16 +185,16 @@ class GraveyardItemCard extends StatelessWidget {
                         ),
                       ),
                     ),
-                    if (onEdit != null)
+                    if (!selectionMode && onEdit != null)
                       TextButton(
                         key: Key('graveyard-item-edit-${item.id}'),
                         style: linkStyle.copyWith(foregroundColor: WidgetStatePropertyAll(palette.ink)),
                         onPressed: onEdit,
                         child: const Text('Edit'),
                       ),
-                    if (onEdit != null && onDelete != null)
+                    if (!selectionMode && onEdit != null && onDelete != null)
                       Text('·', style: small),
-                    if (onDelete != null)
+                    if (!selectionMode && onDelete != null)
                       TextButton(
                         key: Key('graveyard-item-delete-${item.id}'),
                         style: linkStyle.copyWith(foregroundColor: WidgetStatePropertyAll(palette.blood)),

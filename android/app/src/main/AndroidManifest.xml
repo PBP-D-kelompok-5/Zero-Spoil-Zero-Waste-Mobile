@@ -4,6 +4,10 @@
     <!-- Izin lokasi untuk fitur GPS Dead Drop -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+    <!-- Izin kamera untuk Scan Barcode & getar haptik untuk Ritual Sang Maut -->
+    <uses-permission android:name="android.permission.CAMERA"/>
+    <uses-permission android:name="android.permission.VIBRATE"/>
+    <uses-feature android:name="android.hardware.camera" android:required="false"/>
 
     <application
         android:label="Pantry Necromancer"

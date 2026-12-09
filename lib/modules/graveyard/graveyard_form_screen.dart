@@ -5,7 +5,11 @@ import 'package:provider/provider.dart';
 import '../../core/api_client.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/pn/pn_page.dart';
+import '../../widgets/pn/pn_widgets.dart';
+import '../../widgets/pn/print_border.dart';
+import 'barcode_scanner_screen.dart';
 import 'graveyard_service.dart';
+import 'models/barcode_product.dart';
 import 'models/graveyard_choices.dart';
 import 'models/graveyard_draft.dart';
 import 'models/graveyard_item.dart';
@@ -13,9 +17,15 @@ import 'models/graveyard_item.dart';
 /// Formulir tambah (`POST /api/graveyard/items/`) atau ubah (`PUT /api/graveyard/items/<id>/`)
 /// catatan bahan pangan yang berakhir di The Graveyard.
 class GraveyardFormScreen extends StatefulWidget {
-  const GraveyardFormScreen({super.key, this.item});
+  const GraveyardFormScreen({
+    super.key,
+    this.item,
+    this.onScanBarcode,
+  });
 
   final GraveyardItem? item;
+  final Future<BarcodeLookupResult?> Function(BuildContext context)?
+      onScanBarcode;
 
   @override
   State<GraveyardFormScreen> createState() => _GraveyardFormScreenState();
@@ -32,6 +42,7 @@ class _GraveyardFormScreenState extends State<GraveyardFormScreen> {
 
   bool _saving = false;
   ApiException? _serverError;
+  BarcodeProduct? _scannedProduct;
 
   bool get _isEdit => widget.item != null;
 
@@ -85,6 +96,57 @@ class _GraveyardFormScreenState extends State<GraveyardFormScreen> {
   }
 
   String? _fieldError(String field) => _serverError?.fieldError(field);
+
+  Future<void> _scanBarcode() async {
+    FocusScope.of(context).unfocus();
+    final result = widget.onScanBarcode != null
+        ? await widget.onScanBarcode!(context)
+        : await Navigator.of(context).push<BarcodeLookupResult>(
+            MaterialPageRoute<BarcodeLookupResult>(
+              builder: (_) => const BarcodeScannerScreen(),
+            ),
+          );
+    if (result == null || !mounted) return;
+
+    final messenger = ScaffoldMessenger.of(context);
+    if (result.isFound) {
+      final product = result.product!;
+      setState(() {
+        _serverError = null;
+        _scannedProduct = product;
+        _nameController.text = product.name;
+        if (GraveyardChoices.categories.any((c) => c.code == product.category)) {
+          _draft.category = product.category;
+        }
+        if (GraveyardChoices.units.any((u) => u.code == product.unit)) {
+          _draft.unit = product.unit;
+        }
+        if (product.weightG > 0) {
+          _weightController.text = _formatPlainNumber(product.weightG);
+        }
+      });
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              'Produk "${product.name}" terisi otomatis (${product.fromCache ? "Cache Lokal" : "OpenFoodFacts"}).',
+            ),
+          ),
+        );
+      return;
+    }
+
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            result.message ?? 'Produk belum ditemukan. Silakan lengkapi manual.',
+          ),
+        ),
+      );
+  }
 
   Future<void> _pickDisposedAt() async {
     final today = graveyardDateOnly(DateTime.now());
@@ -185,7 +247,16 @@ class _GraveyardFormScreenState extends State<GraveyardFormScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
               Text(_isEdit ? 'Ubah Catatan Nisan' : 'Catat Limbah Baru', style: PnType.heading(context)),
-              const SizedBox(height: 24),
+              const SizedBox(height: 16),
+              _BarcodeScanBanner(
+                palette: palette,
+                theme: theme,
+                scannedProduct: _scannedProduct,
+                disabled: _saving,
+                onScan: _scanBarcode,
+                onDismissBanner: () => setState(() => _scannedProduct = null),
+              ),
+              const SizedBox(height: 20),
               TextFormField(
                 key: const Key('graveyard-form-name'),
                 controller: _nameController,
@@ -392,6 +463,7 @@ class _ChoiceDropdown extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DropdownButtonFormField<String>(
+      key: ValueKey('choice-$label-$value'),
       initialValue: value,
       isExpanded: true,
       decoration: InputDecoration(labelText: label, errorText: errorText),
@@ -464,6 +536,170 @@ class _DatePickerField extends StatelessWidget {
               : theme.textTheme.bodyMedium,
         ),
       ),
+    );
+  }
+}
+
+class _BarcodeScanBanner extends StatelessWidget {
+  const _BarcodeScanBanner({
+    required this.palette,
+    required this.theme,
+    required this.scannedProduct,
+    required this.disabled,
+    required this.onScan,
+    required this.onDismissBanner,
+  });
+
+  final PnPalette palette;
+  final ThemeData theme;
+  final BarcodeProduct? scannedProduct;
+  final bool disabled;
+  final VoidCallback onScan;
+  final VoidCallback onDismissBanner;
+
+  @override
+  Widget build(BuildContext context) {
+    final product = scannedProduct;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Card(
+          margin: EdgeInsets.zero,
+          color: palette.raised.withValues(alpha: 0.55),
+          shape: PrintBorder(
+            side: BorderSide(color: palette.line, width: 1.5),
+            radius: 6,
+            shadowOffset: 4,
+            shadowColor: palette.shadow,
+            accent: palette.ecto,
+            accentWidth: 4,
+          ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Icon(
+                      Icons.qr_code_scanner_rounded,
+                      color: palette.ecto,
+                      size: 22,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Scan Barcode Kemasan',
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Isi otomatis nama, kategori & berat (g) lewat OpenFoodFacts.',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: palette.muted,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                OutlinedButton.icon(
+                  key: const Key('graveyard-form-scan-barcode'),
+                  style: OutlinedButton.styleFrom(
+                    side: BorderSide(color: palette.ecto, width: 1.5),
+                    foregroundColor: palette.ecto,
+                    minimumSize: const Size.fromHeight(42),
+                  ),
+                  onPressed: disabled ? null : onScan,
+                  icon: const Icon(Icons.qr_code_2, size: 18),
+                  label: Text(
+                    product == null
+                        ? 'Pindai atau Ketik Barcode'
+                        : 'Pindai Ulang Barcode',
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (product != null) ...[
+          const SizedBox(height: 12),
+          Container(
+            key: const Key('graveyard-barcode-banner'),
+            padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+            decoration: BoxDecoration(
+              color: palette.ecto.withValues(alpha: 0.10),
+              borderRadius: BorderRadius.circular(6),
+              border: Border.all(
+                color: palette.ecto.withValues(alpha: 0.55),
+                width: 1.2,
+              ),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          PnBadge(
+                            label: product.fromCache
+                                ? 'Cache Lokal'
+                                : 'OpenFoodFacts',
+                            color: palette.ecto,
+                            uppercase: false,
+                          ),
+                          Text(
+                            product.barcode,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: palette.muted,
+                              fontSize: 11.5,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Terisi otomatis: ${product.name}',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: palette.ink,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Periksa kembali isian & lengkapi estimasi kerugian (Rp) bila diketahui.',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: palette.muted,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Tutup info barcode',
+                  onPressed: onDismissBanner,
+                  icon: const Icon(Icons.close, size: 18),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ],
     );
   }
 }
