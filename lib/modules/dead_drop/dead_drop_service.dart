@@ -71,6 +71,25 @@ class DeadDropService {
     return GeocodeResult.fromJson(data);
   }
 
+  Future<GeocodeResult> reverseGeocodeLocation(
+    double latitude,
+    double longitude,
+  ) async {
+    final data = await _api.get(
+      '/api/dead-drop/reverse-geocode/',
+      query: {
+        'lat': latitude.toStringAsFixed(6),
+        'lon': longitude.toStringAsFixed(6),
+      },
+    );
+
+    if (data is! Map<String, dynamic>) {
+      throw const FormatException('Expected a reverse geocode result object.');
+    }
+
+    return GeocodeResult.fromJson(data);
+  }
+
   Future<DeadDropSummary> fetchSummary() async {
     final data = await _api.get('/api/dead-drop/summary/');
 
