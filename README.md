@@ -126,6 +126,51 @@ Contoh isi lengkap tiap endpoint ada di bagian "Endpoint Recipe Alchemist" pada
 [`docs/API_MOBILE.md`](https://github.com/PBP-D-kelompok-5/Zero-Spoil-Zero-Waste/blob/main/docs/API_MOBILE.md).
 Tes modul: `flutter test test/modules/recipe_alchemist/`.
 
+## 🧱 Implementasi per Modul
+
+Setiap modul memenuhi empat poin per anggota di soal: widget layout dan input, event handling,
+pemanggilan asinkron ke web service Django, serta pengolahan JSON menjadi model Dart.
+
+| Modul | Halaman | Widget & event handling utama | Pemanggilan API & JSON |
+|---|---|---|---|
+| **Death Clock** | Daftar, detail, form tambah/ubah | Ubin status yang bisa diketuk untuk memfilter, panel filter (cari, status, kategori, tempat simpan), stepper jumlah dengan *optimistic update*, tombol Sudah diolah / Kembalikan, Ke Graveyard, dialog hapus, form dengan dropdown, date picker, dan switch perkiraan kedaluwarsa otomatis | `DeathClockService` → `/api/death-clock/` (daftar, ringkasan, tambah, ubah, hapus, jumlah, resurrect/revive, data contoh); JSON → `PantryItem`, `PantrySummary`; error per field dari server ditampilkan di form |
+| **Recipe Alchemist** | Tab Cari / Koleksi saya / Komunitas, detail, form tulis/ubah | Form pencarian bahan dengan switch "pakai bahan Death Clock", filter waktu masak dan diet, tombol Simpan pada hasil Spoonacular, form resep dengan validasi | `RecipeAlchemistService` → `/api/recipes/`, `search/`, `save/`; JSON → `Recipe`, `RecipeSearchResult` (hasil Spoonacular + hasil lokal + pesan error kuota) |
+| **The Dead Drop** | Daftar per status + peta, detail, form bagikan | Peta OpenStreetMap (`flutter_map`), kartu ringkasan status, tombol Reservasi / Batalkan / Tandai diklaim, form dengan pencarian koordinat, lokasi GPS saat ini (`geolocator`), dan pemilih tanggal-waktu | `DeadDropService` → `/api/dead-drop/listings/`, `reserve/`, `cancel/`, `claim/`, `geocode/`; JSON → `FoodListing`, `GeocodeResult` |
+| **The Graveyard** | Daftar nisan + analitik, detail, form catat, kuburkan dari Death Clock, pemindai barcode | Pencarian *debounced*, filter kategori/alasan/rentang tanggal, carousel Haunting Wrapped, pemindai barcode (`mobile_scanner`) yang mengisi form dari OpenFoodFacts, hapus massal lewat mode pilih, dialog Grim Reaper (goyangkan HP lewat `sensors_plus` atau tekan-tahan) | `GraveyardService` + `GraveyardController` (Provider) → `/api/graveyard/items/`, `analytics/`, `move/{id}/`; JSON → `GraveyardItem`, `GraveyardAnalytics` |
+| **Preservation Grimoire** | Daftar, detail, form tulis/ubah | Pencarian, chip kategori, tombol Upvote (nyala/mati), Ubah, dialog Hapus, form dengan dropdown kategori dan validasi | `/api/grimoire/guides/`, `{id}/`, `{id}/upvote/`; JSON → `Guide` |
+
+Kerangka bersama (`lib/core/api_client.dart`) menyimpan cookie session dan token CSRF setelah login,
+menambahkan header `X-CSRFToken` dan `Origin` pada request tulis, lalu mengubah error Django
+(`{"detail": ...}` atau error per field) menjadi `ApiException` yang ditampilkan di layar.
+
+## 🧰 Teknologi
+
+| Paket | Kegunaan |
+|---|---|
+| `provider` | Membagikan `ApiClient` dan state modul ke seluruh widget |
+| `http` | Request ke web service Django REST Framework |
+| `shared_preferences` | Menyimpan pilihan tema Malam/Siang |
+| `flutter_map`, `latlong2` | Peta OpenStreetMap di Dead Drop |
+| `geolocator` | Lokasi GPS saat membuat listing Dead Drop |
+| `mobile_scanner` | Pemindai barcode produk di Graveyard |
+| `sensors_plus` | Gerakan goyang untuk konfirmasi hapus di Graveyard |
+
+Font Grenze Gotisch, Atkinson Hyperlegible Next, dan Space Mono dibundel di `assets/fonts/`
+(lisensi OFL), sama dengan situs web.
+
+## ✅ Testing
+
+```bash
+flutter test                          # semua tes
+flutter test test/modules/death_clock # tes satu modul
+```
+
+Tes unit dan widget ada di `test/`, satu folder per modul. Tes tidak menghubungi PWS: setiap modul
+memakai **server palsu** berbasis `MockClient` dari paket `http` (mis.
+`test/modules/death_clock/fake_server.dart`, `test/modules/grimoire/fake_grimoire_server.dart`)
+yang meniru endpoint DRF, termasuk validasi, hak akses pemilik, dan error server. Dengan begitu
+alur daftar, detail, form, aksi, dan pesan error bisa diuji tanpa internet.
+
 ## 🗂️ Struktur Proyek
 
 ```
@@ -134,12 +179,18 @@ lib/
 ├── core/
 │   ├── api_client.dart        # Klien HTTP bersama: session, CSRF, error JSON
 │   └── config.dart            # BASE_URL server
-├── theme/app_theme.dart       # Tema Almanak Grimoire (Malam/Siang), selaras dengan situs
+├── theme/
+│   ├── app_theme.dart         # Tema Almanak & Grimoire (Malam/Siang), warna dan font sama dengan situs
+│   └── theme_controller.dart  # Pilihan tema Malam/Siang, disimpan dengan shared_preferences
 ├── models/app_user.dart
-├── screens/                   # Login, daftar, kerangka navigasi, beranda, akun
-├── widgets/                   # Drawer, logo + nama aplikasi (BrandLockup), placeholder modul, ajakan login
+├── screens/                   # Beranda, login, daftar, akun & server
+├── widgets/
+│   ├── pn/                    # Komponen bersama gaya situs: kop + menu ☰ (pn_page), hero, ubin status,
+│   │                          # badge, meter, kartu bergaya cetak (print_border), latar halaman
+│   ├── brand_lockup.dart      # Logo + nama aplikasi
+│   └── login_required.dart    # Ajakan masuk untuk fitur privat
 └── modules/
-    ├── module_registry.dart   # Daftar modul untuk drawer dan beranda
+    ├── module_registry.dart   # Daftar lima fitur untuk menu ☰ dan beranda
     ├── death_clock/           # Michael Evan
     ├── recipe_alchemist/      # Nuno
     ├── dead_drop/             # Joshua
@@ -150,7 +201,8 @@ lib/
 Logo aplikasi ada di `assets/branding/` (logo, ikon 1024 px, dan logo + nama untuk tema Malam/Siang).
 Ikon launcher Android dan splash ada di `android/app/src/main/res/` (`mipmap-*`, `mipmap-anydpi-v26`, `launch_background.xml`).
 
-Navigasi: **bottom navigation** untuk Beranda dan Akun, **drawer** untuk kelima modul.
+Navigasi dibuat sama dengan situs: setiap halaman memakai kop berisi logo, tombol tema
+**MALAM/SIANG**, dan tombol **☰** yang membuka menu kelima fitur beserta akun (masuk, daftar, keluar).
 
 ### Panduan untuk anggota
 
@@ -192,21 +244,90 @@ Untuk Flutter web, port **5000** wajib dipakai karena hanya origin itu yang diiz
 Membuat APK sendiri: `flutter build apk --release`, hasilnya ada di
 `build/app/outputs/flutter-apk/app-release.apk`.
 
-## AI DISCLOSURE
+## 🤖 AI Disclosure
+
+Kami menggunakan alat AI selama pengembangan. Setiap anggota bertanggung jawab memahami, menguji,
+dan dapat menjelaskan seluruh kode di modulnya, termasuk bagian yang dibuat dengan bantuan AI.
+Seluruh operasi Git (commit, merge, push, Release) dilakukan sendiri oleh setiap anggota.
+Penggunaan AI pada situs web Django saat Proyek Tengah Semester tercatat di
+[README repo Django](https://github.com/PBP-D-kelompok-5/Zero-Spoil-Zero-Waste#-penggunaan-ai).
+
+### Modul 1: Pantry Death Clock & kerangka bersama
+
+#### Alat yang Digunakan
+- **Claude** (aplikasi Claude, mode Cowork) digunakan untuk backend Django DRF (`main/api_*`, `death_clock/`), kerangka aplikasi Flutter (`lib/core/`, `lib/theme/`, `lib/widgets/`, `lib/screens/`), modul Death Clock (`lib/modules/death_clock/`, `test/modules/death_clock/`), serta desain Figma mobile, logo, dan README.
+- Perubahan diverifikasi dengan `python manage.py test`, `flutter analyze`, `flutter test`, dan uji manual di HP terhadap server PWS.
+
+#### Strategi Prompt
+1. **Spesifikasi dan batasan di awal:** setiap tugas diawali spesifikasi fitur, pola yang harus diikuti (alur autentikasi dan tampilan situs web), bahasa (Bahasa Indonesia), dan larangan bagi AI untuk melakukan operasi Git apa pun.
+2. **Bukti sebelum diterima:** AI diminta menjalankan tes Django dan menunjukkan hasilnya sebelum perubahan diterapkan. Karena AI tidak dapat menjalankan Flutter SDK di lingkungannya, `flutter analyze` dan `flutter test` dijalankan sendiri, lalu log hasilnya dibaca bersama untuk perbaikan.
+3. **Bertahap dan bisa ditinjau:** pekerjaan dipecah per tahap (fondasi DRF dan login, API Death Clock, halaman Flutter, tampilan seperti situs), dan setiap tahap ditulis ke working tree untuk ditinjau sebelum di-commit.
+4. **Audit progres tim:** AI diminta membandingkan kondisi repo dan API di PWS dengan ketentuan tugas, lalu menyusun daftar kekurangan beserta prioritasnya.
+
+#### Tujuan
+- Membangun fondasi Django REST Framework (autentikasi session + CSRF untuk Flutter) dan `ApiClient` bersama yang dipakai kelima modul.
+- Mengimplementasikan endpoint DRF dan halaman Flutter Death Clock (daftar, filter, detail, form, jumlah, sudah diolah, data contoh) beserta tes dengan server palsu.
+- Menyelaraskan identitas visual aplikasi dengan situs web (logo, tema Malam/Siang, kop dan menu ☰), membuat desain Figma mobile, serta menulis tes tambahan untuk modul Grimoire dan data contoh publik di PWS.
+- Kendala yang ditemui: beberapa tes gagal setelah perubahan tampilan (mis. badge meluber pada font tes) dan diperbaiki; build APK gagal karena NDK tidak terpasang otomatis sehingga NDK dipasang manual.
+
+### Modul 2: Recipe Alchemist
+
+#### Alat yang Digunakan
+- **Gemini** digunakan untuk backend Django DRF (`recipe_alchemist/`) dan aplikasi mobile Flutter (`lib/modules/recipe_alchemist/`, `test/modules/recipe_alchemist/`).
+- Perubahan diverifikasi dengan `python manage.py test recipe_alchemist`, `flutter test test/modules/recipe_alchemist/`, dan uji manual terhadap server PWS.
+
+#### Strategi Prompt
+1. **Bertahap per lapisan:** model Dart (`Recipe`, draft, hasil pencarian) beserta tesnya dikerjakan lebih dulu, lalu service API, kemudian layar (tab Cari, Koleksi Saya, Komunitas, detail, dan form).
+2. **Mengikuti kontrak API:** AI diberi bentuk JSON dari endpoint `search/` dan `save/` agar parsing di Flutter sesuai dengan respons Django, termasuk kasus kuota Spoonacular habis.
+3. **Tinjau dan uji sendiri:** kode dari AI dipakai sebagai contoh awal, lalu dijelaskan, diuji, dan diperbaiki sebelum di-commit.
+
+#### Tujuan
+- Mengimplementasikan endpoint DRF resep (CRUD pemilik, pencarian Spoonacular, simpan hasil pencarian) dan layar Flutter yang setara dengan modul web.
+- Menulis tes model, service, dan layar dengan server palsu.
 
 ### Modul 3: The Dead Drop
 
-### Alat yang Digunakan
+#### Alat yang Digunakan
 - **Google Antigravity** digunakan untuk backend Django DRF (`dead_drop/`) dan aplikasi mobile Flutter (`lib/modules/dead_drop/`, `test/modules/dead_drop/`).
 - Perubahan diverifikasi menggunakan standar `python manage.py test dead_drop`, `flutter analyze`, `flutter test` serta testing manual *end-to-end* di Chrome (`localhost:5000` dengan server Django lokal `localhost:8000` dan pws).
 
-### Strategi Prompt
+#### Strategi Prompt
 1. **Pengembangan bertahap berbasis fase (Fase 1–7):** Pengembangan fitur antara modul web dan mobile The Dead Drop dipecah menjadi 7 fase berurutan (klaim & metadata detail, buat listing, ubah & hapus, geocoding Nominatim, peta OpenStreetMap `flutter_map`, ringkasan jumlah status & perpindahan tab otomatis, serta desain ulang UI/UX).
 2. **Konfirmasi rencana dan purwarupa sebelum implementasi:** AI diminta membuat daftar perubahan yang direncanakan dan mengonfirmasi batasan cakupan sebelum menulis kode. Untuk pengerjaan UI/UX Fase 7, purwarupa desain HTML interaktif dibuat dan ditinjau secara iteratif terlebih dahulu (misalnya menambahkan warna pada header bagian 1–3 di formulir sambil mempertahankan tombol `Batal` tetap netral) sebelum diimplementasikan ke Flutter.
 3. **Batasan cakupan ketat & kendali:** AI dibatasi hanya pada berkas kode modul The Dead Drop (tidak menyentuh modul anggota tim lain, berkas dokumentasi `.md`, serta seluruh operasi tulis Git). Setiap perintah `git add`, pemisahan *Conventional Commit*, *merge*, dan *push* ditinjau serta dijalankan secara manual oleh pengembang.
 4. **Audit kode *read-only* & tinjauan konflik *merge* terstruktur:** Setelah implementasi, AI ditugaskan membaca ulang seluruh kode Dead Drop web dan mobile secara *read-only* untuk menyusun daftar bug/risiko berdasarkan prioritas serta daftar rekomendasi. Saat melakukan *merge* dengan `origin/main`, tabel perbandingan konflik berdampingan beserta rekomendasi adopsi dibuat terlebih dahulu sebelum konflik diselesaikan.
 
-### Tujuan
+#### Tujuan
 - Mengimplementasikan endpoint Django REST Framework dan layar/widget Flutter untuk mencapai paritas fitur penuh dengan modul web The Dead Drop (CRUD, alur *reserve*/*cancel*/*claim*, geocoding Nominatim, penanda/popup OpenStreetMap, dan ringkasan jumlah status).
 - Merancang dan menyempurnakan UI/UX mobile agar selaras dengan tema bersama **Almanak & Grimoire** (mode Malam/Siang) serta terintegrasi rapi dengan kerangka `PnScaffold` dari `origin/main`.
 - Menulis dan memelihara pengujian API Django serta pengujian unit/widget Flutter, mendiagnosis kendala *build*/*test*, mengaudit potensi bug *edge-case* dan risiko konkurensi, serta menyusun alur commit Git yang rapi.
+
+### Modul 4: The Graveyard & Waste Analytics
+
+#### Alat yang Digunakan
+- **Gemini (Google Antigravity)** digunakan untuk backend Django DRF (`graveyard/`) dan aplikasi mobile Flutter (`lib/modules/graveyard/`, `test/modules/graveyard/`).
+- Perubahan diverifikasi dengan `python manage.py test graveyard`, `flutter test`, dan uji manual di HP (kamera untuk barcode, sensor untuk goyang).
+
+#### Strategi Prompt
+1. **Bertahap per fitur:** model dan service lebih dulu, lalu state Provider (`GraveyardController`) dengan cache dan *optimistic delete*, form dan dialog Grim Reaper, filter dan pencarian, analitik dan Haunting Wrapped, integrasi Death Clock, kemudian fitur sensor (barcode, goyang/tahan, hapus massal).
+2. **Setiap fitur disertai tes:** AI diminta menuliskan tes unit dan widget untuk tiap tahap, lalu tes dijalankan sendiri sebelum lanjut ke tahap berikutnya.
+3. **Tinjau dan perbaiki sendiri:** penjelasan alur kode diminta dari AI, dan bug yang ditemukan saat uji coba diperbaiki serta diuji ulang.
+
+#### Tujuan
+- Mengimplementasikan endpoint DRF Graveyard (CRUD, analitik, pindah dari Death Clock, batas request tulis) dan layar Flutter yang setara dengan modul web.
+- Menambahkan fitur khas perangkat mobile: pemindai barcode dengan data OpenFoodFacts, konfirmasi hapus dengan goyang atau tekan-tahan, dan hapus massal.
+- Kendala yang ditemui: isian form sempat hilang saat digulir sehingga form dibuat tetap terpasang di dalam `SingleChildScrollView`.
+
+### Modul 5: Preservation Grimoire & Smell Test
+
+#### Alat yang Digunakan
+- **Gemini** digunakan untuk backend Django DRF (`preservation_grimoire/`) dan aplikasi mobile Flutter (`lib/modules/grimoire/`).
+- Perubahan diverifikasi dengan `python manage.py test preservation_grimoire`, `flutter test`, dan uji manual terhadap server PWS.
+
+#### Strategi Prompt
+1. **Bertahap:** endpoint DRF (tulis oleh penulis dan upvote) dikerjakan lebih dulu, lalu model `Guide`, form tambah/ubah, aksi upvote, ubah, dan hapus di halaman detail, kemudian tes.
+2. **Penjelasan dan perbaikan galat:** AI diminta menjelaskan alur kode dan arti galat yang muncul, lalu perbaikannya diuji sendiri.
+
+#### Tujuan
+- Mengimplementasikan endpoint DRF Grimoire (CRUD oleh penulis, upvote) dan layar Flutter untuk menulis, mengubah, menghapus, dan memberi upvote panduan.
+- Kendala yang ditemui: form sempat memiliki galat sintaks dan isi request upvote tidak sesuai dengan API, keduanya diperbaiki sebelum di-merge.

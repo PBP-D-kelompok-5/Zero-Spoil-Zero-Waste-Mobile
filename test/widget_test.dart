@@ -40,7 +40,7 @@ void main() {
 
     // Beranda seperti situs: hero, lalu ajakan daftar untuk tamu.
     expect(find.byKey(const Key('home-hero')), findsOneWidget);
-    expect(find.text('Mulai gratis'), findsOneWidget);
+    expect(find.byKey(const Key('home-guest-cta')), findsOneWidget);
     for (var number = 1; number <= 5; number++) {
       expect(find.byKey(Key('home-module-$number')), findsOneWidget);
     }
